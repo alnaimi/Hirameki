@@ -480,6 +480,7 @@ class ReviewerViewModel(
         } ?: throw IllegalArgumentException("Unhandled POST request: $uri")
 
     fun onEvent(event: ReviewerEvent) {
+        if (com.ichi2.anki.voice.VoiceSession.active.value && (event is ReviewerEvent.RateCard || event == ReviewerEvent.ShowAnswer)) return
         when (event) {
             is ReviewerEvent.ShowAnswer -> showAnswer()
             is ReviewerEvent.RateCard -> rateCard(event.rating)
@@ -1067,3 +1068,4 @@ class ReviewerViewModel(
             }
     }
 }
+

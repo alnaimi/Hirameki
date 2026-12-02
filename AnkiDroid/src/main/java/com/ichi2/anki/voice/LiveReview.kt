@@ -138,7 +138,7 @@ internal class LiveReview(
             offset += n
             writtenFrames += n / 2
             if (awaitingAnswer && lastVoice > 0 && !latencyLogged && played() > replyFrame) {
-                trace("estimated_reply_ms=" + (SystemClock.elapsedRealtime() - lastVoice), card.id)
+                trace("estimated_reply_ms=" + (SystemClock.elapsedRealtime() - lastVoice) + " attempt=" + attempt, card.id)
                 latencyLogged = true
             }
         }
@@ -274,3 +274,4 @@ internal fun explicitVerdict(transcript: String): Boolean? {
         else -> null
     }
 }
+

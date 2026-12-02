@@ -26,9 +26,10 @@ public class ReviewService extends Service {
                 .setContentTitle("مراجعة Hirameki الصوتية").setContentText(message).setOngoing(true)
                 .addAction(new Notification.Action.Builder(null,"إيقاف",stop).build()).build();
     }
+    private final String sessionId = java.util.UUID.randomUUID().toString();
     private void traceCard(String event, long cardId) {
         if (event.startsWith("live_saved")) VoiceSession.INSTANCE.getRevision().setValue(System.currentTimeMillis());
-        String entry = System.currentTimeMillis() + " " + event + " card=" + cardId + " locked=" + getSystemService(KeyguardManager.class).isKeyguardLocked();
+        String entry = System.currentTimeMillis() + " session=" + sessionId + " " + event + " card=" + cardId + " locked=" + getSystemService(KeyguardManager.class).isKeyguardLocked();
         try (java.io.PrintWriter log = new java.io.PrintWriter(openFileOutput("voice-session.log", MODE_APPEND))) { log.println(entry); } catch (java.io.IOException ignored) {}
         android.util.Log.i("HiramekiVoice", event + " card=" + cardId
                 + " interactive=" + getSystemService(PowerManager.class).isInteractive()
@@ -94,3 +95,4 @@ public class ReviewService extends Service {
         super.onDestroy();
     }
 }
+

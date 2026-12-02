@@ -261,6 +261,7 @@ fun getFragmentFromXmlRes(
     @XmlRes screen: Int,
 ): SettingsFragment? =
     when (screen) {
+        R.xml.preferences_ai -> AiSettingsFragment()
         R.xml.preferences_general -> GeneralSettingsFragment()
         R.xml.preferences_reviewing -> ReviewingSettingsFragment()
         R.xml.preferences_sync -> SyncSettingsFragment()
@@ -275,3 +276,4 @@ fun getFragmentFromXmlRes(
         R.xml.preferences_custom_buttons -> CustomButtonsSettingsFragment()
         else -> null
     }
+

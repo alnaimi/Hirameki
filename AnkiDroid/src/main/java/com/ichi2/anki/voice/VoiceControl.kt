@@ -32,7 +32,7 @@ internal fun VoiceControl() {
     }
     TextButton(onClick = {
         if (active) context.stopService(service)
-        else if (!VoiceSettings.configured(context)) VoiceSession.status.value = "أدخل مفتاح Gemini في الإعدادات ← الذكاء الاصطناعي"
+        else if (!VoiceSettings.configured(context)) context.startActivity(com.ichi2.anki.preferences.PreferencesActivity.getIntent(context, com.ichi2.anki.preferences.AiSettingsFragment::class))
         else {
             val wanted = mutableListOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.BLUETOOTH_CONNECT)
             if (Build.VERSION.SDK_INT >= 33) wanted.add(Manifest.permission.POST_NOTIFICATIONS)
@@ -41,3 +41,4 @@ internal fun VoiceControl() {
         }
     }) { Text(if (active) "إيقاف · " + status else listOf("المراجعة الصوتية", status).filter(String::isNotEmpty).joinToString(" · ")) }
 }
+
