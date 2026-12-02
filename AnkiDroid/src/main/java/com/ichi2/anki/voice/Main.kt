@@ -55,8 +55,7 @@ class Main : AnkiActivity() {
                         Text("المراجعة الصوتية", style = MaterialTheme.typography.headlineMedium)
                         Text(intent.getStringExtra("deckName").orEmpty(), style = MaterialTheme.typography.titleMedium)
                         OutlinedSecureTextField(state = key,
-                            modifier = Modifier.fillMaxWidth(), label = { Text("مفتاح Gemini Live") },
-                            visualTransformation = PasswordVisualTransformation())
+                            modifier = Modifier.fillMaxWidth(), label = { Text("مفتاح Gemini Live") })
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Checkbox(checked = correction, onCheckedChange = { correction = it })
                             Text("اقرأ التصحيح عند الخطأ")
