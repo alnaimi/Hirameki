@@ -208,7 +208,7 @@ fun DeckItem(
                     text = { Text(stringResource(R.string.voice_review_action)) },
                     onClick = {
                         isContextMenuOpen = false
-                        voiceContext.startActivity(android.content.Intent(voiceContext, com.ichi2.anki.voice.Main::class.java).putExtra("deck", deck.did))
+                        voiceContext.startActivity(android.content.Intent(voiceContext, com.ichi2.anki.voice.Main::class.java).putExtra("deck", deck.did).putExtra("deckName", deck.lastDeckNameComponent))
                     },
                 )
                 if (deck.filtered) {
