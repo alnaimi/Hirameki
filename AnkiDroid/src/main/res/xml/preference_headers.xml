@@ -26,6 +26,8 @@
 
 
 
+    <com.ichi2.preferences.HeaderPreference android:key="ai_settings" android:title="الذكاء الاصطناعي" android:icon="@drawable/ic_settings_black" android:fragment="com.ichi2.anki.preferences.AiSettingsFragment"/>
+
     <!-- Reviewing Preferences -->
     <com.ichi2.preferences.HeaderPreference
         android:fragment="com.ichi2.anki.preferences.ReviewingSettingsFragment"

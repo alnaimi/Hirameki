@@ -48,7 +48,7 @@ internal class LiveReview(
         check(socket.send(message.toString())) { "انقطع اتصال Gemini Live." }
     }
 
-    private fun setup(correction: Boolean): JSONObject {
+    private fun setup(correction: Boolean, voice: String): JSONObject {
         val instructions = """
             You are the teacher in a hands-free flashcard quiz. Speak only clear Modern Standard Arabic.
             On a card message read only its question verbatim. Never reveal the reference before the learner answers.
@@ -68,7 +68,7 @@ internal class LiveReview(
             "model" to "models/gemini-3.8-live",
             "inputAudioTranscription" to obj(),
             "outputAudioTranscription" to obj(),
-            "generationConfig" to obj("responseModalities" to array("AUDIO")),
+            "generationConfig" to obj("responseModalities" to array("AUDIO"), "speechConfig" to obj("voiceConfig" to obj("prebuiltVoiceConfig" to obj("voiceName" to voice)))),
             "realtimeInputConfig" to obj("automaticActivityDetection" to obj("silenceDurationMs" to 600)),
             "systemInstruction" to obj("parts" to array(obj("text" to instructions))),
             "tools" to array(obj("functionDeclarations" to array(obj("name" to "assess", "parameters" to schema))))
@@ -77,6 +77,7 @@ internal class LiveReview(
 
     private fun present(card: VoiceQueue.Prompt) {
         attempt = (++sequence).toString()
+        trace("present attempt=" + attempt, card.id)
         repeats = 0
         heardWords = false
         spokenVerdict.clear()
@@ -154,7 +155,7 @@ internal class LiveReview(
             stopMic()
             queue.save(card, verdict == "correct")
             saved = true
-            trace("live_saved", card.id)
+            trace("live_saved attempt=" + attempt, card.id)
         }
         val result = if (valid && saved) "saved" else "ungraded; ask for a repetition"
         val response = obj("id" to call.optString("id"), "name" to call.optString("name"), "response" to obj("result" to result))
@@ -165,16 +166,16 @@ internal class LiveReview(
         if (!events.offer(message)) failure = "تعذّرت مواكبة البث الصوتي."
     }
 
-    fun run(key: String, deck: Long, correction: Boolean) {
+    fun run(key: String, voice: String, correction: Boolean) {
         require(key.isNotBlank()) { "أدخل مفتاح Gemini لبدء البث المباشر." }
-        queue.open(deck)
+        queue.open()
         var card = queue.next() ?: return status("لا توجد بطاقات مستحقة.")
         val client = OkHttpClient.Builder().pingInterval(20, TimeUnit.SECONDS).build()
         try {
             val request = Request.Builder().url("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent")
                 .header("x-goog-api-key", key).build()
             socket = client.newWebSocket(request, object : WebSocketListener() {
-                override fun onOpen(webSocket: WebSocket, response: Response) { webSocket.send(setup(correction).toString()) }
+                override fun onOpen(webSocket: WebSocket, response: Response) { webSocket.send(setup(correction, voice).toString()) }
                 override fun onMessage(webSocket: WebSocket, text: String) = enqueue(text)
                 override fun onMessage(webSocket: WebSocket, bytes: ByteString) = enqueue(bytes.utf8())
                 override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
@@ -225,7 +226,7 @@ internal class LiveReview(
                         if (verdict != null) {
                             queue.save(card, verdict)
                             saved = true
-                            trace("live_saved_spoken", card.id)
+                            trace("live_saved_spoken attempt=" + attempt, card.id)
                         }
                     }
                     playedAudio = false

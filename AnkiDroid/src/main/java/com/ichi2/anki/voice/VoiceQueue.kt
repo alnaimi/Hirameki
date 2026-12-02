@@ -15,12 +15,11 @@ internal class VoiceQueue {
     private var activeDeck = 0L
     private var pending: CurrentQueueState? = null
 
-    fun open(deck: Long) = runBlocking {
-        require(deck > 0)
+    fun open() = runBlocking {
+
         withCol {
             check(config.get<Boolean>("fsrs", false) == true) { "فعّل FSRS من خيارات الحزمة ثم أعد المحاولة." }
-            decks.select(deck)
-            activeDeck = deck
+            activeDeck = decks.selected()
         }
     }
 

@@ -175,6 +175,9 @@ fun ReviewerContent(
     voicePlaybackViewModel: VoicePlaybackViewModel?,
     onCardGesture: (CardTouchGesture) -> Unit = {},
 ) {
+    val voiceActive by com.ichi2.anki.voice.VoiceSession.active.collectAsStateWithLifecycle()
+    val revision by com.ichi2.anki.voice.VoiceSession.revision.collectAsStateWithLifecycle()
+    LaunchedEffect(revision) { if (revision > 0) viewModel.loadCardSuspend() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     val scope = rememberCoroutineScope()
@@ -333,6 +336,7 @@ fun ReviewerContent(
                 )
             }
         }, topBar = {
+            androidx.compose.foundation.layout.Column {
             ReviewerTopBar(
                 newCount = state.newCount,
                 learnCount = state.learnCount,
@@ -346,6 +350,8 @@ fun ReviewerContent(
                 showMoreOptions = Prefs.moreOptionsInTopAppBar,
                 onMoreOptionsClick = { showBottomSheet = true },
             ) { viewModel.onEvent(ReviewerEvent.UnanswerCard) }
+            com.ichi2.anki.voice.VoiceControl()
+            }
         }) { paddingValues ->
             Box(
                 modifier =
@@ -488,7 +494,7 @@ fun ReviewerContent(
                         }
                     }
 
-                    AnswerButtons(
+                    if (!voiceActive) AnswerButtons(
                         modifier =
                             Modifier
                                 .align(Alignment.BottomCenter)

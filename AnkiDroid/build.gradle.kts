@@ -245,7 +245,7 @@ extensions.configure<ApplicationExtension> {
         getByName("debug") {
             versionNameSuffix = "-debug"
             isDebuggable = true
-            applicationIdSuffix = if (providers.gradleProperty("livePilot").isPresent) ".livepilot2" else ".debug"
+            applicationIdSuffix = if (providers.gradleProperty("livePilot").isPresent) ".reviewpilot" else ".debug"
 
             if (project.rootProject.file("local.properties").exists()) {
                 val localProperties = Properties()

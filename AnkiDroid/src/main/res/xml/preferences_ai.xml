@@ -1,0 +1,5 @@
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:title="الذكاء الاصطناعي">
+    <EditTextPreference android:key="gemini_key_input" android:title="مفتاح Gemini" android:persistent="false"/>
+    <ListPreference android:key="gemini_voice" android:title="صوت Gemini" android:defaultValue="Kore" android:entries="@array/gemini_voices" android:entryValues="@array/gemini_voices" app:useSimpleSummaryProvider="true"/>
+    <SwitchPreferenceCompat android:key="gemini_correction" android:title="اقرأ التصحيح عند الخطأ" android:defaultValue="true"/>
+</PreferenceScreen>

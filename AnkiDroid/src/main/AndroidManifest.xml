@@ -99,7 +99,6 @@
         android:enableOnBackInvokedCallback="true"
         android:manageSpaceActivity="com.ichi2.anki.ui.windows.managespace.ManageSpaceActivity"
         >
-        <activity android:name="com.ichi2.anki.voice.Main" android:exported="false" />
         <service android:name="com.ichi2.anki.voice.ReviewService" android:exported="false" android:foregroundServiceType="microphone|mediaPlayback" />
         <!-- Probably because of a bug on the framework,
         the full package path is needed for manageSpaceActivity -->

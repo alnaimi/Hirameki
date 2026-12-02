@@ -894,6 +894,7 @@ class ReviewerViewModel(
             }
             autoAdvanceWaitsForAudio = decks.configDictForDeckId(card.did).waitForAudio
         }
+        if (com.ichi2.anki.voice.VoiceSession.active.value) return
         signalSideShown(CardSide.QUESTION, autoplaysMedia = true)
         cardMediaPlayer.autoplayAllForSide(SingleCardSide.FRONT.toCardSide())
     }

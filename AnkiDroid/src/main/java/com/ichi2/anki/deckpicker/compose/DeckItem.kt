@@ -106,7 +106,6 @@ fun DeckItem(
     modifier: Modifier = Modifier,
     actions: DeckItemActions,
 ) {
-    val voiceContext = androidx.compose.ui.platform.LocalContext.current
     var isContextMenuOpen by remember { mutableStateOf(false) }
 
     val cornerRadius by animateDpAsState(
@@ -204,13 +203,6 @@ fun DeckItem(
                 onDismissRequest = { isContextMenuOpen = false },
                 shape = MaterialTheme.shapes.large,
             ) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.voice_review_action)) },
-                    onClick = {
-                        isContextMenuOpen = false
-                        voiceContext.startActivity(android.content.Intent(voiceContext, com.ichi2.anki.voice.Main::class.java).putExtra("deck", deck.did).putExtra("deckName", deck.lastDeckNameComponent))
-                    },
-                )
                 if (deck.filtered) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.rebuild_cram_label)) },

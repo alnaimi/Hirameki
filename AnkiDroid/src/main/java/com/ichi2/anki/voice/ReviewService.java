@@ -27,11 +27,15 @@ public class ReviewService extends Service {
                 .addAction(new Notification.Action.Builder(null,"إيقاف",stop).build()).build();
     }
     private void traceCard(String event, long cardId) {
+        if (event.startsWith("live_saved")) VoiceSession.INSTANCE.getRevision().setValue(System.currentTimeMillis());
+        String entry = System.currentTimeMillis() + " " + event + " card=" + cardId + " locked=" + getSystemService(KeyguardManager.class).isKeyguardLocked();
+        try (java.io.PrintWriter log = new java.io.PrintWriter(openFileOutput("voice-session.log", MODE_APPEND))) { log.println(entry); } catch (java.io.IOException ignored) {}
         android.util.Log.i("HiramekiVoice", event + " card=" + cardId
                 + " interactive=" + getSystemService(PowerManager.class).isInteractive()
                 + " locked=" + getSystemService(KeyguardManager.class).isKeyguardLocked());
     }
     private void status(String message) {
+        VoiceSession.INSTANCE.getStatus().setValue(message);
         getSharedPreferences("review",MODE_PRIVATE).edit().putString("status",message).apply();
         if (!stopped) getSystemService(NotificationManager.class).notify(17, notification(message));
     }
@@ -39,6 +43,7 @@ public class ReviewService extends Service {
         if (intent == null || "stop".equals(intent.getAction())) { stopSelf(); return START_NOT_STICKY; }
         if (started) return START_NOT_STICKY;
         started = true;
+        VoiceSession.INSTANCE.getActive().setValue(true);
         getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(CHANNEL,"جلسة صوتية",NotificationManager.IMPORTANCE_LOW));
         startForeground(17,notification("بدء الجلسة"));
         wake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"HiramekiVoice:review");
@@ -72,7 +77,7 @@ public class ReviewService extends Service {
                 new LiveReview(queue, attributes,
                     message -> { status(message); return kotlin.Unit.INSTANCE; },
                     (event, card) -> { traceCard(event, card); return kotlin.Unit.INSTANCE; })
-                    .run(intent.getStringExtra("key"), intent.getLongExtra("deck",0), intent.getBooleanExtra("correction",true));
+                    .run(VoiceSettings.INSTANCE.key(this), VoiceSettings.INSTANCE.voice(this), VoiceSettings.INSTANCE.correction(this));
             }
             catch (Exception e) { if (!stopped) status(e.getMessage()==null ? "توقفت الجلسة. حاول مجددًا." : e.getMessage()); }
             finally { main.post(this::stopSelf); }
@@ -81,6 +86,7 @@ public class ReviewService extends Service {
     }
     public void onDestroy() {
         stopped=true;
+        VoiceSession.INSTANCE.getActive().setValue(false);
         worker.shutdownNow();
         if(routed) { audio.clearCommunicationDevice(); audio.setMode(oldMode); }
         if(audio!=null && focus!=null) audio.abandonAudioFocusRequest(focus);

@@ -97,6 +97,7 @@ class HeaderFragment : SettingsFragment() {
 
                 index(R.xml.preferences_general)
                 index(R.xml.preferences_reviewing)
+                index(R.xml.preferences_ai)
                 index(R.xml.preferences_sync)
                 index(R.xml.preferences_custom_sync_server)
                     .addBreadcrumb(R.string.pref_cat_sync)
