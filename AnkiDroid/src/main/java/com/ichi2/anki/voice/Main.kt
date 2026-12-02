@@ -17,18 +17,19 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.unit.dp
 import com.ichi2.anki.AnkiActivity
 import com.ichi2.anki.ui.compose.theme.AnkiDroidTheme
 
+@OptIn(ExperimentalMaterial3Api::class)
 class Main : AnkiActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = getSharedPreferences("review", Context.MODE_PRIVATE)
         setContent {
             AnkiDroidTheme {
-                var key by remember { mutableStateOf("") }
+                val key = remember { TextFieldState() }
                 var correction by remember { mutableStateOf(true) }
                 var status by remember { mutableStateOf("جاهز") }
                 DisposableEffect(prefs) {
@@ -41,7 +42,7 @@ class Main : AnkiActivity() {
                 val begin = {
                     startForegroundService(Intent(this, ReviewService::class.java)
                         .putExtra("deck", intent.getLongExtra("deck", 0))
-                        .putExtra("key", key.trim()).putExtra("correction", correction))
+                        .putExtra("key", key.text.toString().trim()).putExtra("correction", correction))
                     Unit
                 }
                 val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -53,14 +54,14 @@ class Main : AnkiActivity() {
                         verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         Text("المراجعة الصوتية", style = MaterialTheme.typography.headlineMedium)
                         Text(intent.getStringExtra("deckName").orEmpty(), style = MaterialTheme.typography.titleMedium)
-                        OutlinedTextField(value = key, onValueChange = { key = it }, singleLine = true,
+                        OutlinedSecureTextField(state = key,
                             modifier = Modifier.fillMaxWidth(), label = { Text("مفتاح Gemini Live") },
                             visualTransformation = PasswordVisualTransformation())
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Checkbox(checked = correction, onCheckedChange = { correction = it })
                             Text("اقرأ التصحيح عند الخطأ")
                         }
-                        Button(enabled = key.isNotBlank(), onClick = {
+                        Button(enabled = key.text.isNotBlank(), onClick = {
                             val permissions = mutableListOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.BLUETOOTH_CONNECT)
                             if (Build.VERSION.SDK_INT >= 33) permissions.add(Manifest.permission.POST_NOTIFICATIONS)
                             val missing = permissions.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }

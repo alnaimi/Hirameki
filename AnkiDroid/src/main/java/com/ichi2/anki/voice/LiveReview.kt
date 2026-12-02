@@ -33,6 +33,7 @@ internal class LiveReview(
     private var lastVoice = 0L
     private var activeFrames = 0
     private var latencyLogged = false
+    private var replyFrame = 0L
     private val frame = ByteArray(1280) // 40 ms, mono PCM16 at 16 kHz
     private var attempt = ""
     private var saved = false
@@ -119,14 +120,14 @@ internal class LiveReview(
         stopMic()
         val bytes = Base64.decode(data, Base64.DEFAULT)
         if (bytes.isEmpty()) return
-        val start = writtenFrames
+        if (!playedAudio) replyFrame = writtenFrames
         var offset = 0
         while (offset < bytes.size) {
             val n = output.write(bytes, offset, minOf(bytes.size - offset, 1920))
             check(n > 0) { "تعذّر تشغيل الصوت." }
             offset += n
             writtenFrames += n / 2
-            if (awaitingAnswer && lastVoice > 0 && !latencyLogged && played() > start) {
+            if (awaitingAnswer && lastVoice > 0 && !latencyLogged && played() > replyFrame) {
                 trace("estimated_reply_ms=" + (SystemClock.elapsedRealtime() - lastVoice), card.id)
                 latencyLogged = true
             }
