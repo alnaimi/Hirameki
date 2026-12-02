@@ -36,7 +36,14 @@ internal class VoiceQueue {
             val state = sched.currentQueueState() ?: return@withCol null
             val card = state.topCard
             val question = spoken(card.renderOutput(this).questionText)
-            val answer = spoken(card.pureAnswer(this))
+            val back = card.pureAnswer(this)
+            // Some templates insert FrontSide followed by a bare <hr> instead of #answer.
+            val separator = Regex("""(?i)<hr\b[^>]*>""").find(back)
+            val answer = if (separator != null && spoken(back.substring(0, separator.range.first)) == question) {
+                spoken(back.substring(separator.range.last + 1))
+            } else {
+                spoken(back)
+            }
             check(question.isNotBlank() && answer.isNotBlank()) { "تحتاج هذه البطاقة إلى سؤال وجواب نصيَّين للمراجعة الصوتية." }
             pending = state
             Prompt(card.id, question, answer)

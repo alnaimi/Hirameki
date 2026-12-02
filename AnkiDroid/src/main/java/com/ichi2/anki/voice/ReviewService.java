@@ -3,9 +3,7 @@ package com.ichi2.anki.voice;
 
 import android.app.*;
 import android.content.*;
-import android.database.Cursor;
 import android.media.*;
-import android.net.Uri;
 import android.os.*;
 import android.speech.tts.*;
 import org.json.*;
@@ -35,6 +33,11 @@ public class ReviewService extends Service {
         return new Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.ic_btn_speak_now)
                 .setContentTitle("مراجعة Hirameki الصوتية").setContentText(message).setOngoing(true)
                 .addAction(new Notification.Action.Builder(null,"إيقاف",stop).build()).build();
+    }
+    private void traceCard(String event, long cardId) {
+        android.util.Log.i("HiramekiVoice", event + " card=" + cardId
+                + " interactive=" + getSystemService(PowerManager.class).isInteractive()
+                + " locked=" + getSystemService(KeyguardManager.class).isKeyguardLocked());
     }
     private void status(String message) {
         getSharedPreferences("review",MODE_PRIVATE).edit().putString("status",message).apply();
@@ -122,6 +125,7 @@ public class ReviewService extends Service {
 
 
             status("قراءة السؤال"); say(question);
+            traceCard("question_spoken", item.getId());
             String verdict="retry";
             for(int attempt=0; attempt<3 && verdict.equals("retry"); attempt++) {
                 status("أستمع إلى إجابتك"); byte[] pcm=listen(); check();
@@ -132,6 +136,7 @@ public class ReviewService extends Service {
             boolean correct=verdict.equals("correct");
             check();
             queue.save(item,correct);
+            traceCard("review_saved", item.getId());
             seen.add(item.getId());
             status("أرسِل التقييم إلى Hirameki"); say(correct?"إجابة صحيحة.":correction?"إجابة غير صحيحة. "+item.getAnswer():"إجابة غير صحيحة.");
         }
