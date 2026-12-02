@@ -52,6 +52,12 @@
         android:xlargeScreens="true"
         />
 
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
     <queries>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
@@ -93,6 +99,8 @@
         android:enableOnBackInvokedCallback="true"
         android:manageSpaceActivity="com.ichi2.anki.ui.windows.managespace.ManageSpaceActivity"
         >
+        <activity android:name="com.ichi2.anki.voice.Main" android:exported="false" />
+        <service android:name="com.ichi2.anki.voice.ReviewService" android:exported="false" android:foregroundServiceType="microphone|mediaPlayback" />
         <!-- Probably because of a bug on the framework,
         the full package path is needed for manageSpaceActivity -->
         <activity

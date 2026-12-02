@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package com.ichi2.anki.voice
+
+import android.text.Html
+import anki.scheduler.CardAnswer
+import com.ichi2.anki.CollectionManager.withCol
+import com.ichi2.anki.libanki.sched.CurrentQueueState
+import com.ichi2.anki.provider.pureAnswer
+import kotlinx.coroutines.runBlocking
+
+/** Accessed serially by the microphone service's worker, including while the UI is stopped. */
+internal class VoiceQueue {
+    data class Prompt(val id: Long, val question: String, val answer: String)
+
+    private var activeDeck = 0L
+    private var pending: CurrentQueueState? = null
+
+    fun open(deck: Long) = runBlocking {
+        require(deck > 0)
+        withCol {
+            check(config.get<Boolean>("fsrs", false) == true) { "فعّل FSRS من خيارات الحزمة ثم أعد المحاولة." }
+            decks.select(deck)
+            activeDeck = deck
+        }
+    }
+
+    private fun spoken(html: String): String {
+        val cleaned = html.replace(Regex("(?is)<(style|script)\\b[^>]*>.*?</\\1>"), "")
+            .replace(Regex("\\[(?:sound:|anki:play:)[^\\]]*]"), "")
+        return Html.fromHtml(cleaned, Html.FROM_HTML_MODE_COMPACT).toString().trim()
+    }
+
+    fun next(): Prompt? = runBlocking {
+        withCol {
+            check(decks.selected() == activeDeck) { "تغيّرت الحزمة أثناء الجلسة." }
+            val state = sched.currentQueueState() ?: return@withCol null
+            val card = state.topCard
+            val question = spoken(card.renderOutput(this).questionText)
+            val answer = spoken(card.pureAnswer(this))
+            check(question.isNotBlank() && answer.isNotBlank()) { "تحتاج هذه البطاقة إلى سؤال وجواب نصيَّين للمراجعة الصوتية." }
+            pending = state
+            Prompt(card.id, question, answer)
+        }
+    }
+
+    fun save(prompt: Prompt, correct: Boolean) = runBlocking {
+        val state = checkNotNull(pending)
+        pending = null
+        withCol {
+            check(decks.selected() == activeDeck && state.topCard.id == prompt.id &&
+                getCard(prompt.id).reps == state.topCard.reps && sched.currentQueueState()?.topCard?.id == prompt.id
+            ) { "تغيّرت حالة البطاقة، فتوقّف التقييم لتجنّب تكراره." }
+            sched.answerCard(state, if (correct) CardAnswer.Rating.GOOD else CardAnswer.Rating.AGAIN)
+            Unit
+        }
+    }
+}
