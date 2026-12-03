@@ -39,7 +39,9 @@ internal class LiveReview(
     private var attempt = ""
     private var repeats = 0
     private val spokenVerdict = StringBuilder()
-    private var heardWords = false
+    private val learnerWords = StringBuilder()
+    private var toolVerdict: Boolean? = null
+    private var listenSince = 0L
     private var saved = false
     private var awaitingAnswer = false
     private var playedAudio = false
@@ -48,11 +50,14 @@ internal class LiveReview(
         check(socket.send(message.toString())) { "انقطع اتصال Gemini Live." }
     }
 
-    private fun setup(correction: Boolean, voice: String): JSONObject {
+    private fun setup(correction: Boolean, voice: String, guidance: String): JSONObject {
         val instructions = """
             You are the teacher in a hands-free flashcard quiz. Speak only clear Modern Standard Arabic.
             On a card message read only its question verbatim. Never reveal the reference before the learner answers.
             Wait for actual learner speech. Accept correct paraphrases and dialect by meaning.
+            If the entire utterance is كرّر السؤال or تخطّ or أوقف المراجعة, say only «حسنًا», never grade or read another question yourself.
+            Never ask follow-up questions or repeat the question on your own. End every response and wait.
+            The following optional teacher preference applies only to wording and subject-specific grading: ${JSONObject.quote(guidance)}.
             For silence or unclear audio say فقط «أعد الإجابة» and give no verdict.
             For an intelligible answer call assess once with the current attempt and verdict.
             Always begin your spoken grading with exactly «إجابة صحيحة» or «إجابة خاطئة». These two phrases are also how the app identifies your verdict. Speak only one of them per answer. On an error, ${
@@ -79,7 +84,8 @@ internal class LiveReview(
         attempt = (++sequence).toString()
         trace("present attempt=" + attempt, card.id)
         repeats = 0
-        heardWords = false
+        learnerWords.clear()
+        toolVerdict = null
         spokenVerdict.clear()
         saved = false
         awaitingAnswer = false
@@ -151,13 +157,8 @@ internal class LiveReview(
         val valid = call.optString("name") == "assess" && args?.optString("attempt") == attempt &&
             awaitingAnswer && activeFrames >= 2 && verdict in setOf("correct", "incorrect")
         trace("live_assess_valid=" + valid, card.id)
-        if (valid && !saved) {
-            stopMic()
-            queue.save(card, verdict == "correct")
-            saved = true
-            trace("live_saved attempt=" + attempt, card.id)
-        }
-        val result = if (valid && saved) "saved" else "ungraded; ask for a repetition"
+        if (valid) toolVerdict = verdict == "correct"
+        val result = if (valid) "received; speak feedback and finish your turn" else "ungraded"
         val response = obj("id" to call.optString("id"), "name" to call.optString("name"), "response" to obj("result" to result))
         send(obj("toolResponse" to obj("functionResponses" to array(response))))
     }
@@ -166,7 +167,7 @@ internal class LiveReview(
         if (!events.offer(message)) failure = "تعذّرت مواكبة البث الصوتي."
     }
 
-    fun run(key: String, voice: String, correction: Boolean) {
+    fun run(key: String, voice: String, correction: Boolean, guidance: String) {
         require(key.isNotBlank()) { "أدخل مفتاح Gemini لبدء البث المباشر." }
         queue.open()
         var card = queue.next() ?: return status("لا توجد بطاقات مستحقة.")
@@ -175,7 +176,7 @@ internal class LiveReview(
             val request = Request.Builder().url("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent")
                 .header("x-goog-api-key", key).build()
             socket = client.newWebSocket(request, object : WebSocketListener() {
-                override fun onOpen(webSocket: WebSocket, response: Response) { webSocket.send(setup(correction, voice).toString()) }
+                override fun onOpen(webSocket: WebSocket, response: Response) { webSocket.send(setup(correction, voice, guidance).toString()) }
                 override fun onMessage(webSocket: WebSocket, text: String) = enqueue(text)
                 override fun onMessage(webSocket: WebSocket, bytes: ByteString) = enqueue(bytes.utf8())
                 override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
@@ -199,6 +200,7 @@ internal class LiveReview(
                 val message = if (listening) events.poll() else events.poll(35, TimeUnit.SECONDS)
                 if (message == null) {
                     check(listening) { "لم يصل ردّ من Gemini Live." }
+                    check(SystemClock.elapsedRealtime() - maxOf(listenSince, lastVoice) < 30_000) { "انتهت مهلة انتظار الإجابة." }
                     capture()
                     continue
                 }
@@ -209,7 +211,7 @@ internal class LiveReview(
                 }
                 val content = event.optJSONObject("serverContent") ?: continue
                 if (awaitingAnswer) {
-                    if (!content.optJSONObject("inputTranscription")?.optString("text").isNullOrBlank()) heardWords = true
+                    content.optJSONObject("inputTranscription")?.optString("text")?.let(learnerWords::append)
                     content.optJSONObject("outputTranscription")?.optString("text")?.let(spokenVerdict::append)
                 }
                 content.optJSONObject("modelTurn")?.optJSONArray("parts")?.let { parts ->
@@ -219,10 +221,25 @@ internal class LiveReview(
                         if (!part.optBoolean("thought") && audio.optString("mimeType").startsWith("audio/pcm")) play(audio.getString("data"), card)
                     }
                 }
-                if (content.optBoolean("turnComplete") && playedAudio) {
+                if (content.optBoolean("turnComplete") && (playedAudio || awaitingAnswer)) {
                     drain(writtenFrames)
-                    if (awaitingAnswer && !saved && heardWords && activeFrames >= 2) {
-                        val verdict = explicitVerdict(spokenVerdict.toString())
+                    stopMic()
+                    val command = if (awaitingAnswer) voiceCommand(learnerWords.toString()) else null
+                    if (command != null) {
+                        trace("command=$command attempt=$attempt", card.id)
+                        when (command) {
+                            VoiceCommand.STOP -> return status("أوقفت المراجعة.")
+                            VoiceCommand.SKIP -> {
+                                queue.skip(card)
+                                card = queue.next() ?: return status("اكتملت المراجعة.")
+                            }
+                            VoiceCommand.REPEAT -> Unit
+                        }
+                        present(card)
+                        continue
+                    }
+                    if (awaitingAnswer && !saved && learnerWords.isNotBlank() && activeFrames >= 2) {
+                        val verdict = toolVerdict ?: explicitVerdict(spokenVerdict.toString())
                         if (verdict != null) {
                             queue.save(card, verdict)
                             saved = true
@@ -239,7 +256,8 @@ internal class LiveReview(
                             check(repeats <= 2) { "لم يصل تقييم واضح بعد محاولتين. بقيت البطاقة دون تقييم." }
                         }
                         spokenVerdict.clear()
-                        heardWords = false
+                        learnerWords.clear()
+                        toolVerdict = null
                         trace(if (awaitingAnswer) "live_repeat" else "live_question_spoken", card.id)
                         awaitingAnswer = true
                         lastVoice = 0
@@ -247,6 +265,7 @@ internal class LiveReview(
                         latencyLogged = false
                         status("Gemini يستمع إلى إجابتك")
                         if (!listening) {
+                            listenSince = SystemClock.elapsedRealtime()
                             mic.startRecording()
                             listening = true
                         }
@@ -275,3 +294,18 @@ internal fun explicitVerdict(transcript: String): Boolean? {
     }
 }
 
+
+internal enum class VoiceCommand { REPEAT, SKIP, STOP }
+
+internal fun voiceCommand(transcript: String): VoiceCommand? {
+    val phrase = Normalizer.normalize(transcript, Normalizer.Form.NFD)
+        .replace(Regex("""[\p{M}ـ]"""), "")
+        .trim { it.isWhitespace() || !it.isLetterOrDigit() }
+        .replace(Regex("""\s+"""), " ")
+    return when (phrase) {
+        "كرر السؤال", "اعد السؤال" -> VoiceCommand.REPEAT
+        "تخط", "تخطى", "تخطي", "تخط السؤال" -> VoiceCommand.SKIP
+        "اوقف المراجعة", "اوقف المراجعه" -> VoiceCommand.STOP
+        else -> null
+    }
+}

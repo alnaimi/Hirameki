@@ -12,6 +12,7 @@ import kotlinx.coroutines.runBlocking
 internal class VoiceQueue {
     data class Prompt(val id: Long, val question: String, val answer: String)
 
+    private val presented = mutableSetOf<Long>()
     private var activeDeck = 0L
     private var pending: CurrentQueueState? = null
 
@@ -34,6 +35,7 @@ internal class VoiceQueue {
             check(decks.selected() == activeDeck) { "تغيّرت الحزمة أثناء الجلسة." }
             val state = sched.currentQueueState() ?: return@withCol null
             val card = state.topCard
+            if (!presented.add(card.id)) return@withCol null
             val question = spoken(card.renderOutput(this).questionText)
             val back = card.pureAnswer(this)
             // Some templates insert FrontSide followed by a bare <hr> instead of #answer.
@@ -46,6 +48,17 @@ internal class VoiceQueue {
             check(question.isNotBlank() && answer.isNotBlank()) { "تحتاج هذه البطاقة إلى سؤال وجواب نصيَّين للمراجعة الصوتية." }
             pending = state
             Prompt(card.id, question, answer)
+        }
+    }
+
+    // Anki's manual bury advances its native queue and expires at the next study day.
+    fun skip(prompt: Prompt) = runBlocking {
+        val state = checkNotNull(pending)
+        withCol {
+            check(decks.selected() == activeDeck && sched.currentQueueState()?.topCard?.id == prompt.id &&
+                state.topCard.reps == getCard(prompt.id).reps) { "تغيّرت البطاقة أثناء المراجعة." }
+            sched.buryCards(listOf(prompt.id))
+            pending = null
         }
     }
 

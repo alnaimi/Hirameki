@@ -2,4 +2,6 @@
     <EditTextPreference android:key="gemini_key_input" android:title="مفتاح Gemini" android:persistent="false"/>
     <ListPreference android:key="gemini_voice" android:title="صوت Gemini" android:defaultValue="Kore" android:entries="@array/gemini_voices" android:entryValues="@array/gemini_voices" app:useSimpleSummaryProvider="true"/>
     <SwitchPreferenceCompat android:key="gemini_correction" android:title="اقرأ التصحيح عند الخطأ" android:defaultValue="true"/>
+    <EditTextPreference android:key="gemini_guidance" android:title="تعليمات المعلّم" android:summary="أسلوب الرد ومعايير قبول الإجابة (حتى ١٠٠٠ حرف)" />
+    <Preference android:selectable="false" android:title="الأوامر الصوتية بعد سماع السؤال" android:summary="كرّر السؤال • تخطَّ (يؤجل البطاقة حتى يوم الدراسة التالي) • أوقف المراجعة. ينهي التطبيق الجولة عند عودة بطاقة سبق عرضها." />
 </PreferenceScreen>
