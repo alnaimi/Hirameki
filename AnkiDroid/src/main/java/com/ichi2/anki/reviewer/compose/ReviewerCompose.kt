@@ -368,7 +368,7 @@ fun ReviewerContent(
                         ),
             ) {
                 Box(
-                    modifier = Modifier.background(MaterialTheme.colorScheme.background),
+                    modifier = (if (voiceActive) Modifier.fillMaxSize() else Modifier).background(MaterialTheme.colorScheme.background),
                 ) {
                     val invertedTopCornersShape =
                         remember { InvertedTopCornersShape(cornerRadius = 32.dp) }
@@ -393,7 +393,7 @@ fun ReviewerContent(
                     if (voiceActive) {
                         Text(
                             text = spokenQuestion,
-                            modifier = Modifier.align(Alignment.Center).padding(horizontal = 24.dp, vertical = 48.dp)
+                            modifier = Modifier.align(Alignment.Center).zIndex(2F).padding(horizontal = 24.dp, vertical = 48.dp)
                                 .verticalScroll(rememberScrollState()),
                             style = MaterialTheme.typography.titleMedium,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
