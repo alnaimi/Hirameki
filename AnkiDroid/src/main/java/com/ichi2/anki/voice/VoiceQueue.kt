@@ -62,14 +62,18 @@ internal class VoiceQueue {
         }
     }
 
-    fun save(prompt: Prompt, correct: Boolean) = runBlocking {
+    fun checkDeck() = runBlocking {
+        withCol { check(decks.selected() == activeDeck) { "تغيّرت الحزمة أثناء الجلسة." } }
+    }
+
+    fun save(prompt: Prompt, rating: CardAnswer.Rating) = runBlocking {
         val state = checkNotNull(pending)
         pending = null
         withCol {
             check(decks.selected() == activeDeck && state.topCard.id == prompt.id &&
                 getCard(prompt.id).reps == state.topCard.reps && sched.currentQueueState()?.topCard?.id == prompt.id
             ) { "تغيّرت حالة البطاقة، فتوقّف التقييم لتجنّب تكراره." }
-            sched.answerCard(state, if (correct) CardAnswer.Rating.GOOD else CardAnswer.Rating.AGAIN)
+            sched.answerCard(state, rating)
             Unit
         }
     }

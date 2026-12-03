@@ -42,14 +42,6 @@ internal object VoiceSettings {
         }
     }
     fun configured(context: Context) = context.getSharedPreferences("voice_credentials", Context.MODE_PRIVATE).contains("key")
-    fun criteria(context: Context, id: Long): AnswerCriteria {
-        val prefs = context.getSharedPreferences("ai_card_criteria", Context.MODE_PRIVATE)
-        return AnswerCriteria(prefs.getString("ideas_$id", "").orEmpty(), prefs.getString("partial_$id", "").orEmpty())
-    }
-    fun storeCriteria(context: Context, id: Long, criteria: AnswerCriteria) {
-        context.getSharedPreferences("ai_card_criteria", Context.MODE_PRIVATE).edit()
-            .putString("ideas_$id", criteria.ideas).putString("partial_$id", criteria.incompleteExamples).apply()
-    }
     fun voice(context: Context) = PreferenceManager.getDefaultSharedPreferences(context).getString("gemini_voice", "Kore") ?: "Kore"
     fun guidance(context: Context) = PreferenceManager.getDefaultSharedPreferences(context).getString("gemini_guidance", "").orEmpty().take(1000)
     fun correction(context: Context) = PreferenceManager.getDefaultSharedPreferences(context).getBoolean("gemini_correction", true)

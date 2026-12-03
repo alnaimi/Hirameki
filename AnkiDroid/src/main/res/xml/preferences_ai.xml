@@ -5,7 +5,11 @@
     </PreferenceCategory>
     <PreferenceCategory android:title="Answer grading">
         <ListPreference android:key="ai_precision" android:title="Answer Precision" android:defaultValue="concepts" android:entries="@array/ai_precision_labels" android:entryValues="@array/ai_precision_values" app:useSimpleSummaryProvider="true"/>
-        <Preference android:key="ai_card_rubric" android:title="Card Grading Criteria" android:summary="Choose a card in the selected deck. Set required ideas and examples of incomplete answers."/>
+        <Preference android:selectable="false" android:title="Automatic Grading Policy" android:summary="Grade every card from its question and answer. Require requested facts, reasoning and units. Accept equivalent wording. Unclear audio is ungraded."/>
+        <SwitchPreferenceCompat android:key="ai_revisit" android:title="Practice Missed Cards at Session End" android:summary="Revisit each Again card once after the round. Practice leaves the original FSRS interval intact." android:defaultValue="true"/>
+        <SwitchPreferenceCompat android:key="ai_timed_ratings" android:title="Use Recall Time for Simple Questions" android:summary="Measure from the end of the question to speech onset. Quick complete recall earns Easy, slow recall earns Hard. Reasoning answers normally earn Good." android:defaultValue="true"/>
+        <SeekBarPreference android:key="ai_easy_seconds" android:title="Easy at or Below (seconds)" android:dependency="ai_timed_ratings" app:min="1" android:max="5" android:defaultValue="2" app:showSeekBarValue="true"/>
+        <SeekBarPreference android:key="ai_hard_seconds" android:title="Hard at or Above (seconds)" android:dependency="ai_timed_ratings" app:min="6" android:max="20" android:defaultValue="8" app:showSeekBarValue="true"/>
         <SwitchPreferenceCompat android:key="ai_clarify" android:title="Clarify an Incomplete Answer Once" android:summary="Ask for a complete answer before grading. A second incomplete answer receives Again." android:defaultValue="true"/>
         <SwitchPreferenceCompat android:key="gemini_correction" android:title="Speak the Correction on Error" android:defaultValue="true"/>
         <SwitchPreferenceCompat android:key="ai_announce" android:title="Say Correct After Saving" android:defaultValue="true"/>

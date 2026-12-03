@@ -2,24 +2,15 @@
 package com.ichi2.anki.voice
 
 import java.text.Normalizer
+import anki.scheduler.CardAnswer.Rating
 
-internal data class AnswerCriteria(val ideas: String, val incompleteExamples: String) {
-    fun matchesIncompleteExample(answer: String): Boolean {
-        val normalized = normalize(answer)
-        return normalized.isNotEmpty() && incompleteExamples.lineSequence().any { normalize(it) == normalized }
-    }
+internal enum class Assessment { CORRECT, REASONED, SELF_CORRECTED, INCOMPLETE, INCORRECT }
 
-    private fun normalize(text: String) = Normalizer.normalize(text, Normalizer.Form.NFD)
-        .replace(Regex("""[\p{M}ـ]"""), "").lowercase()
-        .replace(Regex("""[^\p{L}\p{N}]+"""), " ").trim()
-}
-
-internal enum class Assessment { CORRECT, INCOMPLETE, INCORRECT }
-
-internal fun assessReply(output: String, answer: String, criteria: AnswerCriteria): Assessment? {
-    if (criteria.matchesIncompleteExample(answer)) return Assessment.INCOMPLETE
+internal fun assessReply(output: String): Assessment? {
     val words = Normalizer.normalize(output, Normalizer.Form.NFD).replace(Regex("""[\p{M}ـ]"""), "")
         .trim { !it.isLetterOrDigit() }
+    if (words == "صحيح بتعليل") return Assessment.REASONED
+    if (words == "صحيح بعد تصحيح") return Assessment.SELF_CORRECTED
     if (words == "صحيح" || words == "اجابة صحيحة") return Assessment.CORRECT
     if (words.startsWith("اجابة ناقصة") || words.startsWith("ناقص")) return Assessment.INCOMPLETE
     return if (explicitVerdict(output) == false) Assessment.INCORRECT else null
@@ -28,5 +19,15 @@ internal fun assessReply(output: String, answer: String, criteria: AnswerCriteri
 internal fun precisionRule(mode: String) = when (mode) {
     "meaning" -> "Accept the central idea in equivalent words; a contradiction is incorrect."
     "terminology" -> "Require all essential ideas and any specified technical terms, numbers, and units. Accept accurate dialect or synonyms elsewhere."
-    else -> "Require ALL essential ideas in the reference, allowing equivalent terms and dialect. Partial coverage is incomplete."
+    else -> "Require every part requested by the question and supported by the reference. Accept equivalent terms, reasoning and dialect. Partial coverage is incomplete."
 }
+
+internal fun reviewRating(result: Assessment, clarified: Boolean, recallMs: Long?, easyMs: Long, hardMs: Long): Rating =
+    when {
+        result == Assessment.INCOMPLETE || result == Assessment.INCORRECT -> Rating.AGAIN
+        clarified || result == Assessment.SELF_CORRECTED -> Rating.HARD
+        result == Assessment.REASONED || recallMs == null -> Rating.GOOD
+        recallMs <= easyMs -> Rating.EASY
+        recallMs >= hardMs -> Rating.HARD
+        else -> Rating.GOOD
+    }
