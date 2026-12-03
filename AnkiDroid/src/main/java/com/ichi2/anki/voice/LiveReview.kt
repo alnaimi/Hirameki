@@ -231,6 +231,7 @@ internal class LiveReview(
                             VoiceCommand.STOP -> return status("أوقفت المراجعة.")
                             VoiceCommand.SKIP -> {
                                 queue.skip(card)
+                                trace("card_skipped attempt=$attempt", card.id)
                                 card = queue.next() ?: return status("اكتملت المراجعة.")
                             }
                             VoiceCommand.REPEAT -> Unit

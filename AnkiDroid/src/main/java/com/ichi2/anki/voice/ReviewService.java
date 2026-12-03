@@ -28,7 +28,7 @@ public class ReviewService extends Service {
     }
     private final String sessionId = java.util.UUID.randomUUID().toString();
     private void traceCard(String event, long cardId) {
-        if (event.startsWith("live_saved")) VoiceSession.INSTANCE.getRevision().setValue(System.currentTimeMillis());
+        if (event.startsWith("live_saved") || event.startsWith("card_skipped")) VoiceSession.INSTANCE.getRevision().setValue(System.currentTimeMillis());
         String entry = System.currentTimeMillis() + " session=" + sessionId + " " + event + " card=" + cardId + " locked=" + getSystemService(KeyguardManager.class).isKeyguardLocked();
         try (java.io.PrintWriter log = new java.io.PrintWriter(openFileOutput("voice-session.log", MODE_APPEND))) { log.println(entry); } catch (java.io.IOException ignored) {}
         android.util.Log.i("HiramekiVoice", event + " card=" + cardId
