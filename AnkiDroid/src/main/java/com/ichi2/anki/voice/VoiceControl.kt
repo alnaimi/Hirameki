@@ -8,6 +8,14 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.Text
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringArrayResource
+import androidx.preference.PreferenceManager
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.ui.res.painterResource
@@ -43,7 +51,8 @@ internal fun VoiceControl() {
     }
     androidx.compose.foundation.layout.Column {
     val paused by VoiceSession.paused.collectAsState()
-    androidx.compose.foundation.layout.Row {
+    Box(Modifier.fillMaxWidth()) {
+    androidx.compose.foundation.layout.Row(Modifier.align(androidx.compose.ui.AbsoluteAlignment.CenterLeft)) {
     if (active) IconButton(onClick = {
         context.startService(Intent(service).setAction(if (paused) "resume" else "pause"))
     }) { Icon(painterResource(if (paused) R.drawable.round_play_arrow_24 else R.drawable.round_pause_24), if (paused) "استئناف المراجعة" else "إيقاف مؤقت") }
@@ -58,7 +67,33 @@ internal fun VoiceControl() {
         }
     }) { Icon(painterResource(if (active) R.drawable.ic_stop else R.drawable.round_play_arrow_24), if (active) "إنهاء المراجعة الصوتية" else "بدء المراجعة الصوتية") }
     }
+    Box(Modifier.align(androidx.compose.ui.AbsoluteAlignment.CenterRight)) { PrecisionMenu(active) }
+    }
     if (status.isNotBlank() && (active || !status.contains("يستمع") && !status.startsWith("يقرأ") && !status.startsWith("جارٍ"))) Text(status)
     }
 }
 
+
+@Composable
+private fun PrecisionMenu(active: Boolean) {
+    val context = LocalContext.current
+    val prefs = remember(context) { PreferenceManager.getDefaultSharedPreferences(context) }
+    val labels = stringArrayResource(R.array.ai_precision_labels)
+    val values = stringArrayResource(R.array.ai_precision_values)
+    var expanded by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf(prefs.getString("ai_precision", "concepts")) }
+    TextButton(onClick = {
+        selected = prefs.getString("ai_precision", "concepts")
+        expanded = true
+    }) { Text("الدقة ▾") }
+    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        if (active) DropdownMenuItem(text = { Text("يسري عند قراءة السؤال التالي") }, enabled = false, onClick = {})
+        values.forEachIndexed { i, value ->
+            DropdownMenuItem(text = { Text((if (selected == value) "✓ " else "") + labels[i]) }, onClick = {
+                prefs.edit().putString("ai_precision", value).apply()
+                selected = value
+                expanded = false
+            })
+        }
+    }
+}

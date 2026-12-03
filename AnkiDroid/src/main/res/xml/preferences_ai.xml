@@ -1,35 +1,7 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:title="إعدادات المراجعة بالذكاء الاصطناعي">
-    <PreferenceCategory android:title="Gemini Live">
         <EditTextPreference android:key="gemini_key_input" android:title="مفتاح Gemini" android:persistent="false"/>
         <ListPreference android:key="gemini_voice" android:title="صوت المعلّم" android:defaultValue="Kore" android:entries="@array/gemini_voices" android:entryValues="@array/gemini_voices" app:useSimpleSummaryProvider="true"/>
-    </PreferenceCategory>
-    <PreferenceCategory android:title="تقييم الإجابة">
-        <ListPreference android:key="ai_precision" android:title="الدقة المطلوبة" android:defaultValue="concepts" android:entries="@array/ai_precision_labels" android:entryValues="@array/ai_precision_values" app:useSimpleSummaryProvider="true"/>
-        <Preference android:selectable="false" android:title="ماذا تعني مستويات الدقة؟" android:summary="المعنى العام: تكفي الفكرة المركزية بصياغة مكافئة. جميع العناصر: يجب تغطية كل جزء يطلبه السؤال ويسنده الجواب المرجعي. العناصر والمصطلحات: تُشترط أيضًا المصطلحات التقنية والأرقام والوحدات المحددة. في المستويات الثلاثة يُطلب التعليل عندما ينص السؤال عليه."/>
-        <Preference android:selectable="false" android:title="كيف يُحكَم على الإجابة؟" android:summary="يُستخلص المطلوب من السؤال والجواب. تُقبل الصياغة المكافئة. إذا طلب السؤال سببًا أو حسابًا أو وحدة وجب ذكرها. التناقض الجوهري خطأ، والصوت غير المفهوم لا يُقيَّم."/>
-        <Preference android:selectable="false" android:title="درجات المراجعة الأربع" android:summary="مرة أخرى: خطأ أو نقص نهائي. صعب: جواب صحيح بعد استيضاح أو تصحيح ذاتي، أو تذكّر بسيط بطيء. جيد: تعليل مكتمل أو تذكّر عادي. سهل: جواب بسيط مكتمل وسريع من أول محاولة."/>
-        <SwitchPreferenceCompat android:key="ai_revisit" android:title="تدريب على الأخطاء في نهاية الجلسة" android:summary="تُعاد كل بطاقة نالت «مرة أخرى» مرة واحدة بعد الجولة. التدريب لا يضيف سجلًا ولا يغيّر الموعد." android:defaultValue="true"/>
-        <SwitchPreferenceCompat android:key="ai_timed_ratings" android:title="استخدام زمن التذكّر للأسئلة البسيطة" android:summary="يُقاس الزمن من نهاية السؤال إلى بداية الكلام. ينطبق حدّا السرعة على الإجابة البسيطة المكتملة." android:defaultValue="true"/>
-        <SeekBarPreference android:key="ai_easy_seconds" android:title="الحد الأعلى للتقييم «سهل» بالثواني" android:dependency="ai_timed_ratings" app:min="1" android:max="5" android:defaultValue="2" app:showSeekBarValue="true"/>
-        <SeekBarPreference android:key="ai_hard_seconds" android:title="الحد الأدنى للتقييم «صعب» بالثواني" android:dependency="ai_timed_ratings" app:min="6" android:max="20" android:defaultValue="8" app:showSeekBarValue="true"/>
-        <SwitchPreferenceCompat android:key="ai_clarify" android:title="طلب توضيح واحد للإجابة الناقصة" android:summary="يُطلب جواب كامل مرة واحدة دون تلميح. إذا بقي ناقصًا يُسجّل «مرة أخرى». عند تعطيل الخيار تُقيَّم الإجابة الناقصة مباشرة." android:defaultValue="true"/>
-        <SwitchPreferenceCompat android:key="gemini_correction" android:title="نطق التصحيح عند الخطأ" android:defaultValue="true"/>
-        <SwitchPreferenceCompat android:key="ai_announce" android:title="قول «صحيح» بعد حفظ التقييم" android:defaultValue="true"/>
-        <EditTextPreference android:key="gemini_guidance" android:title="تعليمات إضافية للمعلّم" android:summary="يمكنك تخصيص أسلوب المعلّم بما يصل إلى ١٠٠٠ حرف."/>
-    </PreferenceCategory>
-    <PreferenceCategory android:title="الصوت والتوقيت">
-        <SeekBarPreference android:key="ai_question_speed" android:title="سرعة قراءة السؤال (%)" app:min="75" android:max="150" app:seekBarIncrement="5" android:defaultValue="100" app:showSeekBarValue="true"/>
-        <SeekBarPreference android:key="ai_feedback_speed" android:title="سرعة نطق الرد (%)" app:min="75" android:max="150" app:seekBarIncrement="5" android:defaultValue="100" app:showSeekBarValue="true"/>
-        <SeekBarPreference android:key="ai_silence" android:title="مدة السكوت لإنهاء الإجابة (ملّي ثانية)" app:min="300" android:max="1500" app:seekBarIncrement="100" android:defaultValue="600" app:showSeekBarValue="true"/>
-        <SeekBarPreference android:key="ai_timeout" android:title="مهلة انتظار الإجابة (ثوانٍ)" app:min="10" android:max="90" app:seekBarIncrement="5" android:defaultValue="30" app:showSeekBarValue="true"/>
-        <SeekBarPreference android:key="ai_retries" android:title="عدد المحاولات عند غموض الصوت" app:min="0" android:max="4" android:defaultValue="2" app:showSeekBarValue="true"/>
-    </PreferenceCategory>
-    <PreferenceCategory android:title="الأوامر الصوتية">
-        <Preference android:selectable="false" android:summary="قل العبارة وحدها. يمكنك إدخال عدة عبارات لكل أمر والفصل بينها بفاصلة. الأوامر لا تسجّل تقييمًا. أثناء التوقف يُغلق الميكروفون؛ للاستئناف اضغط ▶ في الشاشة أو إشعار الهاتف."/>
-        <EditTextPreference android:key="ai_command_reveal" android:title="سماع الإجابة والانتقال دون تقييم" android:defaultValue="أعطني الإجابة، أعطني الجواب" app:useSimpleSummaryProvider="true"/>
-        <EditTextPreference android:key="ai_command_repeat" android:title="تكرار السؤال" android:defaultValue="كرّر السؤال، أعد السؤال" app:useSimpleSummaryProvider="true"/>
-        <EditTextPreference android:key="ai_command_skip" android:title="تخطّي البطاقة حتى يوم الدراسة التالي" android:defaultValue="تخطَّ، تخطى، تخطي، تخط السؤال" app:useSimpleSummaryProvider="true"/>
-        <EditTextPreference android:key="ai_command_stop" android:title="إنهاء الجلسة" android:defaultValue="أوقف المراجعة، أوقف المراجعه" app:useSimpleSummaryProvider="true"/>
-        <EditTextPreference android:key="ai_command_pause" android:title="إيقاف مؤقت" android:defaultValue="توقف مؤقتًا، إيقاف مؤقت" app:useSimpleSummaryProvider="true"/>
-    </PreferenceCategory>
+    <Preference android:key="ai_page_grading" android:title="تقييم الإجابة" android:summary="الدقة والدرجات والاستيضاح والتدريب على الأخطاء" android:fragment="com.ichi2.anki.preferences.AiGradingFragment"/>
+    <Preference android:key="ai_page_audio" android:title="الصوت والتوقيت" android:summary="سرعة القراءة ونهاية الكلام ومهلة الإجابة" android:fragment="com.ichi2.anki.preferences.AiAudioFragment"/>
+    <Preference android:key="ai_page_commands" android:title="الأوامر الصوتية" android:summary="تخصيص عبارات التحكم بالمراجعة" android:fragment="com.ichi2.anki.preferences.AiCommandsFragment"/>
 </PreferenceScreen>

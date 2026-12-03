@@ -12,18 +12,6 @@ class AiSettingsFragment : SettingsFragment() {
     override val preferenceResource = R.xml.preferences_ai
     override val analyticsScreenNameConstant = "prefs.ai"
     override fun initSubscreen() {
-        for (command in VoiceCommand.entries) {
-            val pref = requireNotNull(findPreference<EditTextPreference>(command.key))
-            pref.setOnPreferenceChangeListener { _, input ->
-                val aliases = commandAliases(input.toString())
-                val valid = aliases.isNotEmpty() && VoiceCommand.entries.filter { it != command }.none {
-                    val other = findPreference<EditTextPreference>(it.key)?.text ?: it.defaults
-                    aliases.intersect(commandAliases(other)).isNotEmpty()
-                }
-                if (!valid) android.widget.Toast.makeText(requireContext(), "أدخل عبارة واحدة على الأقل واختر عبارة مختلفة لكل أمر.", android.widget.Toast.LENGTH_LONG).show()
-                valid
-            }
-        }
         val field = requireNotNull(findPreference<EditTextPreference>("gemini_key_input"))
         field.setOnBindEditTextListener {
             it.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
@@ -35,6 +23,37 @@ class AiSettingsFragment : SettingsFragment() {
             VoiceSettings.store(requireContext(), text)
             field.summary = if (text.isBlank()) "أدخل مفتاحك" else "المفتاح محفوظ"
             false
+        }
+    }
+}
+
+class AiGradingFragment : SettingsFragment() {
+    override val preferenceResource = R.xml.preferences_ai_grading
+    override val analyticsScreenNameConstant = "prefs.ai.grading"
+    override fun initSubscreen() {}
+}
+
+class AiAudioFragment : SettingsFragment() {
+    override val preferenceResource = R.xml.preferences_ai_audio
+    override val analyticsScreenNameConstant = "prefs.ai.audio"
+    override fun initSubscreen() {}
+}
+
+class AiCommandsFragment : SettingsFragment() {
+    override val preferenceResource = R.xml.preferences_ai_commands
+    override val analyticsScreenNameConstant = "prefs.ai.commands"
+    override fun initSubscreen() {
+        for (command in VoiceCommand.entries) {
+            val pref = requireNotNull(findPreference<EditTextPreference>(command.key))
+            pref.setOnPreferenceChangeListener { _, input ->
+                val aliases = commandAliases(input.toString())
+                val valid = aliases.isNotEmpty() && VoiceCommand.entries.filter { it != command }.none {
+                    val other = findPreference<EditTextPreference>(it.key)?.text ?: it.defaults
+                    aliases.intersect(commandAliases(other)).isNotEmpty()
+                }
+                if (!valid) android.widget.Toast.makeText(requireContext(), "أدخل عبارة واحدة على الأقل واختر عبارة مختلفة لكل أمر.", android.widget.Toast.LENGTH_LONG).show()
+                valid
+            }
         }
     }
 }

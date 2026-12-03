@@ -1,0 +1,7 @@
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:title="الصوت والتوقيت">
+        <SeekBarPreference android:key="ai_question_speed" android:title="سرعة قراءة السؤال (%)" app:min="75" android:max="150" app:seekBarIncrement="5" android:defaultValue="100" app:showSeekBarValue="true"/>
+        <SeekBarPreference android:key="ai_feedback_speed" android:title="سرعة نطق الرد (%)" app:min="75" android:max="150" app:seekBarIncrement="5" android:defaultValue="100" app:showSeekBarValue="true"/>
+        <SeekBarPreference android:key="ai_silence" android:title="مدة السكوت لإنهاء الإجابة (ملّي ثانية)" app:min="300" android:max="1500" app:seekBarIncrement="100" android:defaultValue="600" app:showSeekBarValue="true"/>
+        <SeekBarPreference android:key="ai_timeout" android:title="مهلة انتظار الإجابة (ثوانٍ)" app:min="10" android:max="90" app:seekBarIncrement="5" android:defaultValue="30" app:showSeekBarValue="true"/>
+        <SeekBarPreference android:key="ai_retries" android:title="عدد المحاولات عند غموض الصوت" app:min="0" android:max="4" android:defaultValue="2" app:showSeekBarValue="true"/>
+</PreferenceScreen>

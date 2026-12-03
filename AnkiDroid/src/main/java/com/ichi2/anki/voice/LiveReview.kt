@@ -55,7 +55,6 @@ internal class LiveReview(
     private var listenSince = 0L
     private val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
     private val commands = VoiceCommand.entries.associateWith { prefs.getString(it.key, it.defaults) ?: it.defaults }
-    private val precision = prefs.getString("ai_precision", "concepts").orEmpty()
     private val clarifyPartial = prefs.getBoolean("ai_clarify", true)
     private val announceCorrect = prefs.getBoolean("ai_announce", true)
     private val timeoutMs = prefs.getInt("ai_timeout", 30).coerceIn(10, 90) * 1000L
@@ -93,13 +92,13 @@ internal class LiveReview(
             Derive a strict grading standard anew from only the question and its reference. Identify the task:
             naming, listing, comparison, calculation, mechanism, or explanation. Internally identify the smallest set
             of claims needed to satisfy that task. Extra explanation on the back is optional unless requested.
-            ${precisionRule(precision)} Accept scientifically equivalent wording, synonyms, dialect, and valid alternative
+            Apply the app-supplied grading_policy field for each new card. Accept scientifically equivalent wording, synonyms, dialect, and valid alternative
             methods. Never infer missing evidence. A correct result without a requested justification, one item of a
             requested pair, or a restatement of the question missing the mechanism is incomplete: say «إجابة ناقصة».
             A central contradiction, wrong result, or explicit admission of not knowing is incorrect.
             If sound is unclear, the reference is insufficient, or audio is unrelated noise, give no grade; say «أعد الإجابة».
             For clarification the learner restates the complete answer without hints. Never supply missing facts first.
-            If the entire utterance matches one of these command aliases: ${JSONObject.quote(commands.values.joinToString("، "))}, say only «حسنًا», never grade or read another question yourself.
+            If the entire utterance matches a reveal alias from ${JSONObject.quote(commands.getValue(VoiceCommand.REVEAL))}, immediately read only the current reference verbatim in this same turn. Otherwise, if the entire utterance matches one of these control aliases: ${JSONObject.quote(commands.filterKeys { it != VoiceCommand.REVEAL }.values.joinToString("، "))}, say only «حسنًا», never grade or read another question yourself.
             Never ask follow-up questions or repeat the question on your own. End every response and wait.
             The following optional teacher preference applies only to wording and subject-specific grading: ${JSONObject.quote(guidance)}.
             For silence or unclear audio say فقط «أعد الإجابة» and give no verdict.
@@ -157,7 +156,9 @@ internal class LiveReview(
         timingEligible = !sameCard
         firstVoice = 0L
         voicedRun = 0
-        val data = obj("task" to "Read the question field aloud verbatim now. End your turn immediately after the question.", "attempt" to attempt, "question" to card.question, "reference" to card.answer)
+        val precision = prefs.getString("ai_precision", "concepts").orEmpty()
+        trace("grading_policy=$precision attempt=$attempt", card.id)
+        val data = obj("grading_policy" to precisionRule(precision), "task" to "Read the question field aloud verbatim now. End your turn immediately after the question.", "attempt" to attempt, "question" to card.question, "reference" to card.answer)
         send(obj("clientContent" to obj("turns" to array(obj("role" to "user", "parts" to array(obj("text" to data.toString())))), "turnComplete" to true)))
         status("يقرأ Gemini السؤال")
     }
@@ -353,9 +354,21 @@ internal class LiveReview(
                     if (!questionPlaying && matchesSpokenQuestion(prefix, questionTranscript.toString())) questionPlaying = true
                     if (questionPlaying) playBuffered(questionAudio, card)
                 }
+                // For an explicit reference request, play verified prefixes while the remaining audio arrives.
+                if (revealing && feedbackAudio.isNotEmpty()) {
+                    val prefix = card.answer.trim().split(Regex("""\s+""")).take(3).joinToString(" ")
+                    if (matchesSpokenQuestion(prefix, spokenVerdict.toString())) playBuffered(feedbackAudio, card)
+                }
                 if (!content.optBoolean("turnComplete")) continue
-                if (revealing) {
-                    check(feedbackAudio.isNotEmpty() && matchesSpokenQuestion(card.answer, spokenVerdict.toString())) {
+                val directReveal = !revealing && awaitingAnswer &&
+                    voiceCommand(learnerWords.toString(), commands) == VoiceCommand.REVEAL &&
+                    feedbackAudio.isNotEmpty() && matchesSpokenQuestion(card.answer, spokenVerdict.toString())
+                if (revealing || directReveal) {
+                    if (directReveal) {
+                        trace("command=REVEAL direct attempt=$attempt", card.id)
+                        revealing = true
+                    }
+                    check((playedAudio || feedbackAudio.isNotEmpty()) && matchesSpokenQuestion(card.answer, spokenVerdict.toString())) {
                         "تعذّر تأكيد قراءة إجابة البطاقة. بقيت دون تقييم."
                     }
                     playBuffered(feedbackAudio, card)
