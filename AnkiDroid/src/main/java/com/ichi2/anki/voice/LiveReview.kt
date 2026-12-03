@@ -78,6 +78,7 @@ internal class LiveReview(
     }
     private var clarificationUsed = false
     private var saved = false
+    private var revealing = false
     private var awaitingAnswer = false
     private var playedAudio = false
 
@@ -88,7 +89,7 @@ internal class LiveReview(
     private fun setup(correction: Boolean, voice: String, guidance: String): JSONObject {
         val instructions = """
             You are the teacher in a hands-free flashcard quiz. Speak only clear Modern Standard Arabic.
-            On a card message read only its question verbatim. Never reveal the reference before the learner answers.
+            On an app reveal_reference message read its reference field aloud verbatim, with no verdict or additional words. On a card message read only its question verbatim. Never reveal the reference before the learner answers.
             Derive a strict grading standard anew from only the question and its reference. Identify the task:
             naming, listing, comparison, calculation, mechanism, or explanation. Internally identify the smallest set
             of claims needed to satisfy that task. Extra explanation on the back is optional unless requested.
@@ -116,6 +117,19 @@ internal class LiveReview(
             "realtimeInputConfig" to obj("automaticActivityDetection" to obj("silenceDurationMs" to prefs.getInt("ai_silence", 600).coerceIn(300, 1500))),
             "systemInstruction" to obj("parts" to array(obj("text" to instructions)))
         ))
+    }
+
+    private fun reveal(card: VoiceQueue.Prompt) {
+        revealing = true
+        awaitingAnswer = true
+        playedAudio = false
+        learnerWords.clear()
+        feedbackAudio.clear()
+        feedbackSize = 0
+        spokenVerdict.clear()
+        val data = obj("task" to "reveal_reference", "reference" to card.answer)
+        send(obj("clientContent" to obj("turns" to array(obj("role" to "user", "parts" to array(obj("text" to data.toString())))), "turnComplete" to true)))
+        status("يقرأ Gemini الإجابة")
     }
 
     private fun present(card: VoiceQueue.Prompt, sameCard: Boolean = false) {
@@ -307,7 +321,9 @@ internal class LiveReview(
                 lastEvent = SystemClock.elapsedRealtime()
                 checkPause()
                 val event = JSONObject(message)
-                if (event.has("setupComplete")) present(card, sameCard = resumed)
+                if (event.has("setupComplete")) {
+                    if (revealing) reveal(card) else present(card, sameCard = resumed)
+                }
                 val content = event.optJSONObject("serverContent") ?: continue
                 if (awaitingAnswer) {
                     content.optJSONObject("inputTranscription")?.optString("text")?.let(learnerWords::append)
@@ -338,6 +354,18 @@ internal class LiveReview(
                     if (questionPlaying) playBuffered(questionAudio, card)
                 }
                 if (!content.optBoolean("turnComplete")) continue
+                if (revealing) {
+                    check(feedbackAudio.isNotEmpty() && matchesSpokenQuestion(card.answer, spokenVerdict.toString())) {
+                        "تعذّر تأكيد قراءة إجابة البطاقة. بقيت دون تقييم."
+                    }
+                    playBuffered(feedbackAudio, card)
+                    drain(writtenFrames)
+                    trace("reference_revealed attempt=$attempt", card.id)
+                    card = nextCard() ?: return status("اكتملت المراجعة.")
+                    revealing = false
+                    present(card)
+                    continue
+                }
                 if (!awaitingAnswer) {
                     if ((!playedAudio && questionAudio.isEmpty()) || !matchesSpokenQuestion(card.question, questionTranscript.toString())) {
                         trace("question_unconfirmed attempt=$attempt", card.id)
@@ -355,6 +383,10 @@ internal class LiveReview(
                     if (command != null) {
                         trace("command=$command attempt=$attempt", card.id)
                         when (command) {
+                            VoiceCommand.REVEAL -> {
+                                reveal(card)
+                                continue
+                            }
                             VoiceCommand.PAUSE -> { VoiceSession.setPause(true); throw Pause() }
                             VoiceCommand.STOP -> return status("أوقفت المراجعة.")
                             VoiceCommand.SKIP -> {
@@ -456,6 +488,7 @@ internal fun explicitVerdict(transcript: String): Boolean? {
 
 
 internal enum class VoiceCommand(val key: String, val defaults: String) {
+    REVEAL("ai_command_reveal", "أعطني الإجابة، أعطني الجواب"),
     REPEAT("ai_command_repeat", "كرّر السؤال، أعد السؤال"),
     SKIP("ai_command_skip", "تخطَّ، تخطى، تخطي، تخط السؤال"),
     STOP("ai_command_stop", "أوقف المراجعة، أوقف المراجعه"),
