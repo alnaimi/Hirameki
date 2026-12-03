@@ -25,7 +25,7 @@ internal fun VoiceControl() {
     val active by VoiceSession.active.collectAsState()
     val status by VoiceSession.status.collectAsState()
     val service = remember(context) { Intent(context, ReviewService::class.java) }
-    val start = { context.startForegroundService(service); Unit }
+    val start = { service.putExtra("started_at", android.os.SystemClock.elapsedRealtime()); context.startForegroundService(service); Unit }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) start()
         else VoiceSession.status.value = "يلزم إذن الميكروفون"

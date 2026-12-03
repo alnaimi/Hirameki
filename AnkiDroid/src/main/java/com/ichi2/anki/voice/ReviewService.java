@@ -76,7 +76,7 @@ public class ReviewService extends Service {
                 AudioAttributes attributes = new AudioAttributes.Builder()
                     .setUsage(routed ? AudioAttributes.USAGE_VOICE_COMMUNICATION : AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
-                new LiveReview(queue, attributes,
+                new LiveReview(queue, getResources(), intent.getLongExtra("started_at", SystemClock.elapsedRealtime()), attributes,
                     message -> { status(message); return kotlin.Unit.INSTANCE; },
                     (event, card) -> { traceCard(event, card); return kotlin.Unit.INSTANCE; })
                     .run(VoiceSettings.INSTANCE.key(this), VoiceSettings.INSTANCE.voice(this), VoiceSettings.INSTANCE.correction(this), VoiceSettings.INSTANCE.guidance(this));
