@@ -81,11 +81,11 @@ private fun PrecisionMenu(active: Boolean) {
     val labels = stringArrayResource(R.array.ai_precision_labels)
     val values = stringArrayResource(R.array.ai_precision_values)
     var expanded by remember { mutableStateOf(false) }
-    var selected by remember { mutableStateOf(prefs.getString("ai_precision", "concepts")) }
+    var selected by remember { mutableStateOf(precisionMode(prefs.getString("ai_precision", "terminology"))) }
     TextButton(onClick = {
-        selected = prefs.getString("ai_precision", "concepts")
+        selected = precisionMode(prefs.getString("ai_precision", "terminology"))
         expanded = true
-    }) { Text("الدقة ▾") }
+    }) { Text(labels[values.indexOf(selected)] + " ▾") }
     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
         if (active) DropdownMenuItem(text = { Text("يسري عند قراءة السؤال التالي") }, enabled = false, onClick = {})
         values.forEachIndexed { i, value ->

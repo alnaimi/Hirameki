@@ -16,10 +16,12 @@ internal fun assessReply(output: String): Assessment? {
     return if (explicitVerdict(output) == false) Assessment.INCORRECT else null
 }
 
-internal fun precisionRule(mode: String) = when (mode) {
-    "meaning" -> "Accept a correct central idea in everyday words. For an open explanation, one correct causal idea suffices; a result without a requested reason does not. A contradiction is incorrect."
-    "terminology" -> "Require all essential ideas. For a scientific explanation, require the standard term naming the central mechanism when identified in the reference; accept recognized technical equivalents. An everyday description alone is incomplete. Require any specified numbers and units. Never demand incidental terms."
-    else -> "Require every part requested by the question and supported by the reference. For a scientific explanation, require the essential causal links, accepting a complete everyday description without technical labels. Accept equivalent terms, reasoning and dialect. Partial coverage is incomplete."
+internal fun precisionMode(value: String?) = if (value == "meaning") "meaning" else "terminology"
+
+internal fun precisionRule(mode: String) = if (mode == "meaning") {
+    "UNDERSTANDING: For an open explanation, accept one accurate causal idea in ordinary language even when other supporting links or technical names are missing. Reject a bare restatement; explicit counts, separate questions and requested calculations still matter. Example: concentrating a fixed force where a sharp edge touches is enough to explain cutting."
+} else {
+    "MASTERY: Silently break the answer into the essential requested claims and causal links. Only accept if the learner explicitly gives every one. For a disciplinary explanation require the standard term for the central mechanism if the reference supplies it, or an accepted technical equivalent. Missing a required link or core term is INCOMPLETE even with a correct gist. For example a smaller contact area alone is incomplete: relate unchanged force and smaller area to increased pressure. Accept valid paraphrases, never demand incidental details."
 }
 
 internal fun reviewRating(result: Assessment, clarified: Boolean, recallMs: Long?, easyMs: Long, hardMs: Long): Rating =

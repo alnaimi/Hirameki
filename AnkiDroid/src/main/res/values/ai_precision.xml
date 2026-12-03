@@ -1,4 +1,4 @@
 <resources>
-    <string-array name="ai_precision_labels"><item>المعنى العام</item><item>جميع العناصر المطلوبة</item><item>جميع العناصر والمصطلحات الدقيقة</item></string-array>
-    <string-array name="ai_precision_values"><item>meaning</item><item>concepts</item><item>terminology</item></string-array>
+    <string-array name="ai_precision_labels"><item>فهم الفكرة</item><item>إتقان الإجابة</item></string-array>
+    <string-array name="ai_precision_values"><item>meaning</item><item>terminology</item></string-array>
 </resources>
