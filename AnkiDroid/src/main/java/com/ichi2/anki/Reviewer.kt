@@ -323,6 +323,7 @@ open class Reviewer :
     }
 
     override fun onDestroy() {
+        if (isFinishing) stopService(android.content.Intent(this, com.ichi2.anki.voice.ReviewService::class.java))
         super.onDestroy()
     }
 

@@ -36,6 +36,7 @@ public class ReviewService extends Service {
                 + " locked=" + getSystemService(KeyguardManager.class).isKeyguardLocked());
     }
     private void status(String message) {
+        if (stopped) return;
         VoiceSession.INSTANCE.getStatus().setValue(message);
         getSharedPreferences("review",MODE_PRIVATE).edit().putString("status",message).apply();
         if (!stopped) getSystemService(NotificationManager.class).notify(17, notification(message));
@@ -89,6 +90,7 @@ public class ReviewService extends Service {
         stopped=true;
         VoiceSession.INSTANCE.getActive().setValue(false);
         worker.shutdownNow();
+        stopForeground(STOP_FOREGROUND_REMOVE);
         if(routed) { audio.clearCommunicationDevice(); audio.setMode(oldMode); }
         if(audio!=null && focus!=null) audio.abandonAudioFocusRequest(focus);
         if(wake!=null && wake.isHeld()) wake.release();

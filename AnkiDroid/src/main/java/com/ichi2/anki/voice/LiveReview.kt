@@ -83,6 +83,9 @@ internal class LiveReview(
     private fun present(card: VoiceQueue.Prompt) {
         attempt = (++sequence).toString()
         trace("present attempt=" + attempt, card.id)
+        questionAudio.clear()
+        questionBytes = 0
+        questionTranscript.clear()
         repeats = 0
         learnerWords.clear()
         toolVerdict = null
@@ -93,10 +96,16 @@ internal class LiveReview(
         lastVoice = 0
         activeFrames = 0
         latencyLogged = false
-        val data = obj("attempt" to attempt, "question" to card.question, "reference" to card.answer)
+        val data = obj("task" to "Read the question field aloud verbatim now. End your turn immediately after the question.", "attempt" to attempt, "question" to card.question, "reference" to card.answer)
         send(obj("clientContent" to obj("turns" to array(obj("role" to "user", "parts" to array(obj("text" to data.toString())))), "turnComplete" to true)))
         status("يقرأ Gemini السؤال")
     }
+
+    // Hold the question audio until its transcript matches the actual front of the card.
+    private val questionAudio = mutableListOf<String>()
+    private var questionBytes = 0
+    private val questionTranscript = StringBuilder()
+    private var questionRetries = 0
 
     private fun stopMic() {
         if (listening) {
@@ -214,14 +223,33 @@ internal class LiveReview(
                     content.optJSONObject("inputTranscription")?.optString("text")?.let(learnerWords::append)
                     content.optJSONObject("outputTranscription")?.optString("text")?.let(spokenVerdict::append)
                 }
+                if (!awaitingAnswer) content.optJSONObject("outputTranscription")?.optString("text")?.let(questionTranscript::append)
                 content.optJSONObject("modelTurn")?.optJSONArray("parts")?.let { parts ->
                     for (i in 0 until parts.length()) {
                         val part = parts.getJSONObject(i)
                         val audio = part.optJSONObject("inlineData") ?: continue
-                        if (!part.optBoolean("thought") && audio.optString("mimeType").startsWith("audio/pcm")) play(audio.getString("data"), card)
+                        if (part.optBoolean("thought") || !audio.optString("mimeType").startsWith("audio/pcm")) continue
+                        val data = audio.getString("data")
+                        if (awaitingAnswer) play(data, card) else {
+                            questionBytes += data.length
+                            check(questionBytes <= 6_000_000) { "تجاوز صوت السؤال المدة المتاحة." }
+                            if (data.isNotEmpty()) questionAudio.add(data)
+                        }
                     }
                 }
-                if (content.optBoolean("turnComplete") && (playedAudio || awaitingAnswer)) {
+                if (!content.optBoolean("turnComplete")) continue
+                if (!awaitingAnswer) {
+                    if (questionAudio.isEmpty() || !matchesSpokenQuestion(card.question, questionTranscript.toString())) {
+                        trace("question_unconfirmed attempt=$attempt", card.id)
+                        check(questionRetries++ < 1) { "تعذّرت قراءة نص السؤال. اضغط بدء المراجعة للمحاولة مجددًا." }
+                        present(card)
+                        continue
+                    }
+                    questionRetries = 0
+                    questionAudio.forEach { play(it, card) }
+                    questionAudio.clear()
+                }
+                if (playedAudio || (awaitingAnswer && learnerWords.isNotBlank())) {
                     drain(writtenFrames)
                     stopMic()
                     val command = if (awaitingAnswer) voiceCommand(learnerWords.toString()) else null
@@ -310,4 +338,13 @@ internal fun voiceCommand(transcript: String): VoiceCommand? {
         normalize("أوقف المراجعة"), normalize("أوقف المراجعه") -> VoiceCommand.STOP
         else -> null
     }
+}
+
+
+internal fun matchesSpokenQuestion(question: String, transcript: String): Boolean {
+    fun normalize(text: String) = Normalizer.normalize(text, Normalizer.Form.NFD)
+        .filter { it.isLetterOrDigit() && it != 'ـ' }
+        .lowercase()
+    val expected = normalize(question)
+    return expected.isNotEmpty() && normalize(transcript).contains(expected)
 }

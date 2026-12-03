@@ -30,6 +30,7 @@ internal fun VoiceControl() {
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) start()
         else VoiceSession.status.value = "يلزم إذن الميكروفون"
     }
+    androidx.compose.foundation.layout.Column {
     TextButton(onClick = {
         if (active) context.stopService(service)
         else if (!VoiceSettings.configured(context)) context.startActivity(com.ichi2.anki.preferences.PreferencesActivity.getIntent(context, com.ichi2.anki.preferences.AiSettingsFragment::class))
@@ -39,6 +40,8 @@ internal fun VoiceControl() {
             val missing = wanted.filter { context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
             if (missing.isEmpty()) start() else permission.launch(missing.toTypedArray())
         }
-    }) { Text(if (active) "إيقاف · " + status else listOf("المراجعة الصوتية", status).filter(String::isNotEmpty).joinToString(" · ")) }
+    }) { Text(if (active) "إيقاف المراجعة الصوتية" else "بدء المراجعة الصوتية") }
+    if (status.isNotBlank() && (active || !status.contains("يستمع") && !status.startsWith("يقرأ") && !status.startsWith("جارٍ"))) Text(status)
+    }
 }
 

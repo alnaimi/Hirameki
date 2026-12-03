@@ -1027,6 +1027,7 @@ open class DeckPicker :
 
     override fun onResume() {
         activityPaused = false
+        stopService(android.content.Intent(this, com.ichi2.anki.voice.ReviewService::class.java))
         // stop onResume() processing the message.
         // we need to process the message after `loadDeckCounts` is added in refreshState
         // As `loadDeckCounts` is cancelled in `migrate()`
