@@ -47,6 +47,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
@@ -177,7 +179,8 @@ fun ReviewerContent(
 ) {
     val voiceActive by com.ichi2.anki.voice.VoiceSession.active.collectAsStateWithLifecycle()
     val revision by com.ichi2.anki.voice.VoiceSession.revision.collectAsStateWithLifecycle()
-    LaunchedEffect(revision) { if (revision > 0) viewModel.loadCardSuspend() }
+    val spokenQuestion by com.ichi2.anki.voice.VoiceSession.question.collectAsStateWithLifecycle()
+    LaunchedEffect(revision, voiceActive) { if (!voiceActive && revision > 0) viewModel.loadCardSuspend() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     val scope = rememberCoroutineScope()
@@ -387,7 +390,15 @@ fun ReviewerContent(
                             PostRequestBridge(viewModel, postRequestScope)
                         }
 
-                    Flashcard(
+                    if (voiceActive) {
+                        Text(
+                            text = spokenQuestion,
+                            modifier = Modifier.align(Alignment.Center).padding(horizontal = 24.dp, vertical = 48.dp)
+                                .verticalScroll(rememberScrollState()),
+                            style = MaterialTheme.typography.titleMedium,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                    } else Flashcard(
                         display = state.cardDisplay,
                         isMediaAutoplayEnabled = state.isMediaAutoplayEnabled,
                         javascriptCommand = javascriptCommands.firstOrNull(),

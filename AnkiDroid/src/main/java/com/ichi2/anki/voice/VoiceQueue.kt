@@ -16,12 +16,27 @@ internal class VoiceQueue {
     private var activeDeck = 0L
     private var pending: CurrentQueueState? = null
 
-    fun open() = runBlocking {
+    private lateinit var journal: android.content.SharedPreferences
+    private fun deferred() = journal.getStringSet("deferred", emptySet()).orEmpty().map(String::toLong)
+    fun close() = runBlocking {
+        withCol {
+            val cards = deferred().filter { getCard(it).queue == com.ichi2.anki.libanki.QueueType.ManuallyBuried }
+            if (cards.isNotEmpty()) sched.unburyCards(cards)
+            check(journal.edit().remove("deferred").commit())
+        }
+    }
+
+    fun open(context: android.content.Context) {
+        journal = context.getSharedPreferences("voice_queue", android.content.Context.MODE_PRIVATE)
+        close()
+        runBlocking {
 
         withCol {
             check(config.get<Boolean>("fsrs", false) == true) { "فعّل FSRS من خيارات الحزمة ثم أعد المحاولة." }
             activeDeck = decks.selected()
         }
+    }
+
     }
 
     private fun spoken(html: String): String {
@@ -33,9 +48,16 @@ internal class VoiceQueue {
     fun next(): Prompt? = runBlocking {
         withCol {
             check(decks.selected() == activeDeck) { "تغيّرت الحزمة أثناء الجلسة." }
-            val state = sched.currentQueueState() ?: return@withCol null
+            var state = sched.currentQueueState() ?: return@withCol null
+            while (state.topCard.id in presented) {
+                val id = state.topCard.id
+                check(id !in deferred()) { "تعذّر ترتيب بطاقات الجولة." }
+                check(journal.edit().putStringSet("deferred", (deferred() + id).map(Long::toString).toSet()).commit())
+                sched.buryCards(listOf(id))
+                state = sched.currentQueueState() ?: return@withCol null
+            }
             val card = state.topCard
-            if (!presented.add(card.id)) return@withCol null
+            presented.add(card.id)
             val question = spoken(card.renderOutput(this).questionText)
             val back = card.pureAnswer(this)
             // Some templates insert FrontSide followed by a bare <hr> instead of #answer.

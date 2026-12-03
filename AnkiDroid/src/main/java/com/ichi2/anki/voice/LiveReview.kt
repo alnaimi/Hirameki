@@ -26,8 +26,13 @@ internal class LiveReview(
     private val status: (String) -> Unit,
     private val trace: (String, Long) -> Unit,
 ) {
-    private val events = LinkedBlockingQueue<String>(512)
-    @Volatile private var failure: String? = null
+    private lateinit var current: VoiceQueue.Prompt
+    private class Pause : Exception()
+    private var generation = 0L
+    private fun checkPause() {
+        if (generation != VoiceSession.pauseGeneration.get()) throw Pause()
+        if (Thread.currentThread().isInterrupted) throw InterruptedException()
+    }
     private lateinit var socket: WebSocket
     private lateinit var output: AudioTrack
     private lateinit var mic: AudioRecord
@@ -49,6 +54,7 @@ internal class LiveReview(
     private var feedbackSize = 0
     private var listenSince = 0L
     private val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+    private val commands = VoiceCommand.entries.associateWith { prefs.getString(it.key, it.defaults) ?: it.defaults }
     private val precision = prefs.getString("ai_precision", "concepts").orEmpty()
     private val clarifyPartial = prefs.getBoolean("ai_clarify", true)
     private val announceCorrect = prefs.getBoolean("ai_announce", true)
@@ -92,7 +98,7 @@ internal class LiveReview(
             A central contradiction, wrong result, or explicit admission of not knowing is incorrect.
             If sound is unclear, the reference is insufficient, or audio is unrelated noise, give no grade; say «أعد الإجابة».
             For clarification the learner restates the complete answer without hints. Never supply missing facts first.
-            If the entire utterance is كرّر السؤال or تخطّ or أوقف المراجعة, say only «حسنًا», never grade or read another question yourself.
+            If the entire utterance matches one of these command aliases: ${JSONObject.quote(commands.values.joinToString("، "))}, say only «حسنًا», never grade or read another question yourself.
             Never ask follow-up questions or repeat the question on your own. End every response and wait.
             The following optional teacher preference applies only to wording and subject-specific grading: ${JSONObject.quote(guidance)}.
             For silence or unclear audio say فقط «أعد الإجابة» and give no verdict.
@@ -113,6 +119,8 @@ internal class LiveReview(
     }
 
     private fun present(card: VoiceQueue.Prompt, sameCard: Boolean = false) {
+        current = card
+        VoiceSession.question.value = card.question
         attempt = (++sequence).toString()
         trace("present attempt=" + attempt, card.id)
         questionAudio.clear()
@@ -177,6 +185,7 @@ internal class LiveReview(
     private fun drain(target: Long) {
         val deadline = SystemClock.elapsedRealtime() + 5000
         while (played() < target) {
+            checkPause()
             check(SystemClock.elapsedRealtime() < deadline) { "تعذّر تشغيل صوت Gemini." }
             Thread.sleep(5)
         }
@@ -193,6 +202,7 @@ internal class LiveReview(
         }
         var offset = 0
         while (offset < bytes.size) {
+            checkPause()
             val n = output.write(bytes, offset, minOf(bytes.size - offset, 1920))
             check(n > 0) { "تعذّر تشغيل الصوت." }
             offset += n
@@ -216,14 +226,45 @@ internal class LiveReview(
         chunks.clear()
     }
 
-    private fun enqueue(message: String) {
-        if (!events.offer(message)) failure = "تعذّرت مواكبة البث الصوتي."
-    }
-
     fun run(key: String, voice: String, correction: Boolean, guidance: String) {
         require(key.isNotBlank()) { "أدخل مفتاح Gemini لبدء البث المباشر." }
-        queue.open()
-        var card = queue.next() ?: return status("لا توجد بطاقات مستحقة.")
+        queue.open(context)
+        try {
+            current = queue.next() ?: return status("لا توجد بطاقات مستحقة.")
+            var resumed = false
+            while (true) {
+                generation = VoiceSession.pauseGeneration.get()
+                if (VoiceSession.paused.value) {
+                    if (VoiceSession.status.value != "المراجعة متوقفة مؤقتًا") status("المراجعة متوقفة مؤقتًا")
+                    Thread.sleep(100)
+                    continue
+                }
+                try {
+                    connection(key, voice, correction, guidance, resumed)
+                    return
+                } catch (_: Pause) {
+                    trace("paused", current.id)
+                    if (saved) {
+                        current = nextCard() ?: return status("اكتملت المراجعة.")
+                        saved = false
+                        clarificationUsed = false
+                    }
+                    resumed = true
+                }
+            }
+        } finally { Thread.interrupted(); queue.close() }
+    }
+
+    private fun connection(key: String, voice: String, correction: Boolean, guidance: String, resumed: Boolean) {
+        var card = current
+        val events = LinkedBlockingQueue<String>(512)
+        val error = java.util.concurrent.atomic.AtomicReference<String?>()
+        fun enqueue(message: String) {
+            if (!events.offer(message)) error.set("تعذّرت مواكبة البث الصوتي.")
+        }
+        writtenFrames = 0
+        listening = false
+        questionRetries = 0
         val client = OkHttpClient.Builder().pingInterval(20, TimeUnit.SECONDS).build()
         try {
             val request = Request.Builder().url("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent")
@@ -233,11 +274,11 @@ internal class LiveReview(
                 override fun onMessage(webSocket: WebSocket, text: String) = enqueue(text)
                 override fun onMessage(webSocket: WebSocket, bytes: ByteString) = enqueue(bytes.utf8())
                 override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
-                    failure = "أغلق Gemini الجلسة (رمز $code)."
+                    error.set("أغلق Gemini الجلسة (رمز $code).")
                     enqueue("{}")
                 }
                 override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                    failure = "تعذّر الاتصال بـ Gemini Live" + (response?.let { " (${it.code})" } ?: "")
+                    error.set("تعذّر الاتصال بـ Gemini Live" + (response?.let { " (${it.code})" } ?: ""))
                     enqueue("{}")
                 }
             })
@@ -248,17 +289,25 @@ internal class LiveReview(
                 .setBufferSizeInBytes(maxOf(3840, AudioTrack.getMinBufferSize(24000, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT))).build()
             output.play()
             status("جارٍ الاتصال بـ Gemini Live")
+            var lastEvent = SystemClock.elapsedRealtime()
             while (!Thread.currentThread().isInterrupted) {
-                failure?.let { throw IOException(it) }
-                val message = if (listening) events.poll() else events.poll(35, TimeUnit.SECONDS)
+                checkPause()
+                error.get()?.let { throw IOException(it) }
+                val message = if (listening) events.poll() else events.poll(100, TimeUnit.MILLISECONDS)
                 if (message == null) {
-                    check(listening) { "لم يصل ردّ من Gemini Live." }
+                    if (!listening) {
+                        check(SystemClock.elapsedRealtime() - lastEvent < 35000) { "لم يصل ردّ من Gemini Live." }
+                        continue
+                    }
+                    lastEvent = SystemClock.elapsedRealtime()
                     check(SystemClock.elapsedRealtime() - maxOf(listenSince, lastVoice) < timeoutMs) { "انتهت مهلة انتظار الإجابة." }
                     capture()
                     continue
                 }
+                lastEvent = SystemClock.elapsedRealtime()
+                checkPause()
                 val event = JSONObject(message)
-                if (event.has("setupComplete")) present(card)
+                if (event.has("setupComplete")) present(card, sameCard = resumed)
                 val content = event.optJSONObject("serverContent") ?: continue
                 if (awaitingAnswer) {
                     content.optJSONObject("inputTranscription")?.optString("text")?.let(learnerWords::append)
@@ -302,10 +351,11 @@ internal class LiveReview(
                 if (playedAudio || (awaitingAnswer && (learnerWords.isNotBlank() || feedbackAudio.isNotEmpty()))) {
                     drain(writtenFrames)
                     stopMic()
-                    val command = if (awaitingAnswer) voiceCommand(learnerWords.toString()) else null
+                    val command = if (awaitingAnswer) voiceCommand(learnerWords.toString(), commands) else null
                     if (command != null) {
                         trace("command=$command attempt=$attempt", card.id)
                         when (command) {
+                            VoiceCommand.PAUSE -> { VoiceSession.setPause(true); throw Pause() }
                             VoiceCommand.STOP -> return status("أوقفت المراجعة.")
                             VoiceCommand.SKIP -> {
                                 if (!practice) queue.skip(card)
@@ -332,6 +382,7 @@ internal class LiveReview(
                                 queue.checkDeck()
                                 trace("practice_result=$rating attempt=$attempt", card.id)
                             } else {
+                                checkPause()
                                 queue.save(card, rating)
                                 trace("live_saved_spoken attempt=$attempt rating=$rating recall_ms=$recallMs", card.id)
                                 if (!verdict && revisitMisses) missed.addLast(card)
@@ -404,22 +455,23 @@ internal fun explicitVerdict(transcript: String): Boolean? {
 }
 
 
-internal enum class VoiceCommand { REPEAT, SKIP, STOP }
-
-internal fun voiceCommand(transcript: String): VoiceCommand? {
-    fun normalize(words: String) = Normalizer.normalize(words, Normalizer.Form.NFD)
-        .replace(Regex("""[\p{M}ـ]"""), "")
-        .trim { !it.isLetterOrDigit() }
-        .replace(Regex("""\s+"""), " ")
-    val phrase = normalize(transcript)
-    return when (phrase) {
-        normalize("كرّر السؤال"), normalize("أعد السؤال") -> VoiceCommand.REPEAT
-        "تخط", "تخطى", "تخطي", normalize("تخط السؤال") -> VoiceCommand.SKIP
-        normalize("أوقف المراجعة"), normalize("أوقف المراجعه") -> VoiceCommand.STOP
-        else -> null
-    }
+internal enum class VoiceCommand(val key: String, val defaults: String) {
+    REPEAT("ai_command_repeat", "كرّر السؤال، أعد السؤال"),
+    SKIP("ai_command_skip", "تخطَّ، تخطى، تخطي، تخط السؤال"),
+    STOP("ai_command_stop", "أوقف المراجعة، أوقف المراجعه"),
+    PAUSE("ai_command_pause", "توقف مؤقتًا، إيقاف مؤقت"),
 }
 
+internal fun normalizeCommand(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFD)
+    .replace(Regex("""[\p{M}ـ]"""), "").trim { !it.isLetterOrDigit() }.lowercase()
+    .replace(Regex("""\s+"""), " ")
+
+internal fun commandAliases(value: String) = value.split('،', ',', '\n').map(::normalizeCommand).filter { it.isNotEmpty() }.toSet()
+
+internal fun voiceCommand(transcript: String, commands: Map<VoiceCommand, String> = VoiceCommand.entries.associateWith { it.defaults }): VoiceCommand? {
+    val phrase = normalizeCommand(transcript)
+    return commands.entries.singleOrNull { phrase in commandAliases(it.value) }?.key
+}
 
 internal fun matchesSpokenQuestion(question: String, transcript: String): Boolean {
     fun normalize(text: String) = Normalizer.normalize(text, Normalizer.Form.NFD)

@@ -22,9 +22,12 @@ public class ReviewService extends Service {
     public IBinder onBind(Intent ignored) { return null; }
     private Notification notification(String message) {
         PendingIntent stop = PendingIntent.getService(this, 0, new Intent(this, ReviewService.class).setAction("stop"), PendingIntent.FLAG_IMMUTABLE);
+        boolean paused = VoiceSession.INSTANCE.getPaused().getValue();
+        PendingIntent toggle = PendingIntent.getService(this, 1, new Intent(this, ReviewService.class).setAction(paused ? "resume" : "pause"), PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.ic_btn_speak_now)
                 .setContentTitle("مراجعة Hirameki الصوتية").setContentText(message).setOngoing(true)
-                .addAction(new Notification.Action.Builder(null,"إيقاف",stop).build()).build();
+                .addAction(new Notification.Action.Builder(null,paused ? "استئناف" : "إيقاف مؤقت",toggle).build())
+                .addAction(new Notification.Action.Builder(null,"إنهاء",stop).build()).build();
     }
     private final String sessionId = java.util.UUID.randomUUID().toString();
     private void traceCard(String event, long cardId) {
@@ -43,6 +46,13 @@ public class ReviewService extends Service {
     }
     public int onStartCommand(Intent intent,int flags,int startId) {
         if (intent == null || "stop".equals(intent.getAction())) { stopSelf(); return START_NOT_STICKY; }
+        if ("pause".equals(intent.getAction()) || "resume".equals(intent.getAction())) {
+            if (!started) { stopSelf(); return START_NOT_STICKY; }
+            boolean pause = "pause".equals(intent.getAction());
+            VoiceSession.INSTANCE.setPause(pause);
+            status(pause ? "المراجعة متوقفة مؤقتًا" : "جارٍ استئناف المراجعة");
+            return START_NOT_STICKY;
+        }
         if (started) return START_NOT_STICKY;
         started = true;
         VoiceSession.INSTANCE.getActive().setValue(true);
@@ -89,6 +99,8 @@ public class ReviewService extends Service {
     public void onDestroy() {
         stopped=true;
         VoiceSession.INSTANCE.getActive().setValue(false);
+        VoiceSession.INSTANCE.getQuestion().setValue("");
+        VoiceSession.INSTANCE.setPause(false);
         worker.shutdownNow();
         stopForeground(STOP_FOREGROUND_REMOVE);
         if(routed) { audio.clearCommunicationDevice(); audio.setMode(oldMode); }

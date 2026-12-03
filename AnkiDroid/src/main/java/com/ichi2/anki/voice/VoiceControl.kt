@@ -8,7 +8,10 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import com.ichi2.anki.R
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,6 +19,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 internal object VoiceSession {
     val active = MutableStateFlow(false)
     val status = MutableStateFlow("")
+    val question = MutableStateFlow("")
+    val paused = MutableStateFlow(false)
+    val pauseGeneration = java.util.concurrent.atomic.AtomicLong()
+    @Synchronized fun setPause(value: Boolean) {
+        if (paused.value == value) return
+        if (value) pauseGeneration.incrementAndGet()
+        paused.value = value
+    }
     val revision = MutableStateFlow(0L)
 }
 
@@ -31,7 +42,12 @@ internal fun VoiceControl() {
         else VoiceSession.status.value = "يلزم إذن الميكروفون"
     }
     androidx.compose.foundation.layout.Column {
-    TextButton(onClick = {
+    val paused by VoiceSession.paused.collectAsState()
+    androidx.compose.foundation.layout.Row {
+    if (active) IconButton(onClick = {
+        context.startService(Intent(service).setAction(if (paused) "resume" else "pause"))
+    }) { Icon(painterResource(if (paused) R.drawable.round_play_arrow_24 else R.drawable.round_pause_24), if (paused) "استئناف المراجعة" else "إيقاف مؤقت") }
+    IconButton(onClick = {
         if (active) context.stopService(service)
         else if (!VoiceSettings.configured(context)) context.startActivity(com.ichi2.anki.preferences.PreferencesActivity.getIntent(context, com.ichi2.anki.preferences.AiSettingsFragment::class))
         else {
@@ -40,7 +56,8 @@ internal fun VoiceControl() {
             val missing = wanted.filter { context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
             if (missing.isEmpty()) start() else permission.launch(missing.toTypedArray())
         }
-    }) { Text(if (active) "إيقاف المراجعة الصوتية" else "بدء المراجعة الصوتية") }
+    }) { Icon(painterResource(if (active) R.drawable.ic_stop else R.drawable.round_play_arrow_24), if (active) "إنهاء المراجعة الصوتية" else "بدء المراجعة الصوتية") }
+    }
     if (status.isNotBlank() && (active || !status.contains("يستمع") && !status.startsWith("يقرأ") && !status.startsWith("جارٍ"))) Text(status)
     }
 }
