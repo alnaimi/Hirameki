@@ -1,7 +1,22 @@
-<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:title="الذكاء الاصطناعي">
-    <EditTextPreference android:key="gemini_key_input" android:title="مفتاح Gemini" android:persistent="false"/>
-    <ListPreference android:key="gemini_voice" android:title="صوت Gemini" android:defaultValue="Kore" android:entries="@array/gemini_voices" android:entryValues="@array/gemini_voices" app:useSimpleSummaryProvider="true"/>
-    <SwitchPreferenceCompat android:key="gemini_correction" android:title="اقرأ التصحيح عند الخطأ" android:defaultValue="true"/>
-    <EditTextPreference android:key="gemini_guidance" android:title="تعليمات المعلّم" android:summary="أسلوب الرد ومعايير قبول الإجابة (حتى ١٠٠٠ حرف)" />
-    <Preference android:selectable="false" android:title="الأوامر الصوتية بعد سماع السؤال" android:summary="كرّر السؤال • تخطَّ (يؤجل البطاقة حتى يوم الدراسة التالي) • أوقف المراجعة. ينهي التطبيق الجولة عند عودة بطاقة سبق عرضها." />
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:title="AI Review Settings">
+    <PreferenceCategory android:title="Gemini Live">
+        <EditTextPreference android:key="gemini_key_input" android:title="Gemini API Key" android:persistent="false"/>
+        <ListPreference android:key="gemini_voice" android:title="Tutor Voice" android:defaultValue="Kore" android:entries="@array/gemini_voices" android:entryValues="@array/gemini_voices" app:useSimpleSummaryProvider="true"/>
+    </PreferenceCategory>
+    <PreferenceCategory android:title="Answer grading">
+        <ListPreference android:key="ai_precision" android:title="Answer Precision" android:defaultValue="concepts" android:entries="@array/ai_precision_labels" android:entryValues="@array/ai_precision_values" app:useSimpleSummaryProvider="true"/>
+        <Preference android:key="ai_card_rubric" android:title="Card Grading Criteria" android:summary="Choose a card in the selected deck. Set required ideas and examples of incomplete answers."/>
+        <SwitchPreferenceCompat android:key="ai_clarify" android:title="Clarify an Incomplete Answer Once" android:summary="Ask for a complete answer before grading. A second incomplete answer receives Again." android:defaultValue="true"/>
+        <SwitchPreferenceCompat android:key="gemini_correction" android:title="Speak the Correction on Error" android:defaultValue="true"/>
+        <SwitchPreferenceCompat android:key="ai_announce" android:title="Say Correct After Saving" android:defaultValue="true"/>
+        <EditTextPreference android:key="gemini_guidance" android:title="Tutor Instructions" android:summary="Optional guidance for teaching style, up to 1,000 characters."/>
+    </PreferenceCategory>
+    <PreferenceCategory android:title="Speech and timing">
+        <SeekBarPreference android:key="ai_question_speed" android:title="Question Speed (%)" app:min="75" android:max="150" app:seekBarIncrement="5" android:defaultValue="100" app:showSeekBarValue="true"/>
+        <SeekBarPreference android:key="ai_feedback_speed" android:title="Feedback Speed (%)" app:min="75" android:max="150" app:seekBarIncrement="5" android:defaultValue="100" app:showSeekBarValue="true"/>
+        <SeekBarPreference android:key="ai_silence" android:title="End-of-Speech Silence (ms)" app:min="300" android:max="1500" app:seekBarIncrement="100" android:defaultValue="600" app:showSeekBarValue="true"/>
+        <SeekBarPreference android:key="ai_timeout" android:title="Answer Timeout (seconds)" app:min="10" android:max="90" app:seekBarIncrement="5" android:defaultValue="30" app:showSeekBarValue="true"/>
+        <SeekBarPreference android:key="ai_retries" android:title="Unclear Speech Retries" app:min="0" android:max="4" android:defaultValue="2" app:showSeekBarValue="true"/>
+    </PreferenceCategory>
+    <Preference android:selectable="false" android:title="Voice Commands" android:summary="Say كرّر السؤال to repeat, تخطَّ to skip until the next study day, or أوقف المراجعة to stop. Commands never record a grade."/>
 </PreferenceScreen>

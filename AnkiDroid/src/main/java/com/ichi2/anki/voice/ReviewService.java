@@ -29,7 +29,7 @@ public class ReviewService extends Service {
     private final String sessionId = java.util.UUID.randomUUID().toString();
     private void traceCard(String event, long cardId) {
         if (event.startsWith("live_saved") || event.startsWith("card_skipped")) VoiceSession.INSTANCE.getRevision().setValue(System.currentTimeMillis());
-        String entry = System.currentTimeMillis() + " session=" + sessionId + " " + event + " card=" + cardId + " locked=" + getSystemService(KeyguardManager.class).isKeyguardLocked();
+        String entry = System.currentTimeMillis() + " session=" + sessionId + " " + event + " card=" + cardId + " locked=" + getSystemService(KeyguardManager.class).isKeyguardLocked() + " interactive=" + getSystemService(PowerManager.class).isInteractive();
         try (java.io.PrintWriter log = new java.io.PrintWriter(openFileOutput("voice-session.log", MODE_APPEND))) { log.println(entry); } catch (java.io.IOException ignored) {}
         android.util.Log.i("HiramekiVoice", event + " card=" + cardId
                 + " interactive=" + getSystemService(PowerManager.class).isInteractive()
@@ -76,7 +76,7 @@ public class ReviewService extends Service {
                 AudioAttributes attributes = new AudioAttributes.Builder()
                     .setUsage(routed ? AudioAttributes.USAGE_VOICE_COMMUNICATION : AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
-                new LiveReview(queue, getResources(), intent.getLongExtra("started_at", SystemClock.elapsedRealtime()), attributes,
+                new LiveReview(queue, getApplicationContext(), intent.getLongExtra("started_at", SystemClock.elapsedRealtime()), attributes,
                     message -> { status(message); return kotlin.Unit.INSTANCE; },
                     (event, card) -> { traceCard(event, card); return kotlin.Unit.INSTANCE; })
                     .run(VoiceSettings.INSTANCE.key(this), VoiceSettings.INSTANCE.voice(this), VoiceSettings.INSTANCE.correction(this), VoiceSettings.INSTANCE.guidance(this));

@@ -20,7 +20,7 @@ private fun array(vararg values: Any) = JSONArray(values.toList())
 /** The service worker owns the state of each turn. Socket callbacks only enqueue messages. */
 internal class LiveReview(
     private val queue: VoiceQueue,
-    private val resources: android.content.res.Resources,
+    private val context: android.content.Context,
     private val startedAt: Long,
     private val attributes: AudioAttributes,
     private val status: (String) -> Unit,
@@ -48,6 +48,14 @@ internal class LiveReview(
     private val feedbackAudio = mutableListOf<String>()
     private var feedbackSize = 0
     private var listenSince = 0L
+    private val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+    private val precision = prefs.getString("ai_precision", "concepts").orEmpty()
+    private val clarifyPartial = prefs.getBoolean("ai_clarify", true)
+    private val announceCorrect = prefs.getBoolean("ai_announce", true)
+    private val timeoutMs = prefs.getInt("ai_timeout", 30).coerceIn(10, 90) * 1000L
+    private val retryLimit = prefs.getInt("ai_retries", 2).coerceIn(0, 4)
+    private var criteria = AnswerCriteria("", "")
+    private var clarificationUsed = false
     private var saved = false
     private var awaitingAnswer = false
     private var playedAudio = false
@@ -60,7 +68,13 @@ internal class LiveReview(
         val instructions = """
             You are the teacher in a hands-free flashcard quiz. Speak only clear Modern Standard Arabic.
             On a card message read only its question verbatim. Never reveal the reference before the learner answers.
-            Wait for actual learner speech. Accept correct paraphrases and dialect by meaning.
+            Wait for actual learner speech. Grade independently against the reference and the teacher's card criteria.
+            ${precisionRule(precision)} If required_ideas are provided, each must be expressed or clearly entailed,
+            even in general meaning mode. Use only the learner's answer as evidence; never fill in an omitted idea yourself.
+            Repeating the phenomenon named in the question is insufficient when the reference explains a change or mechanism.
+            A brief answer is sufficient if it expresses everything required. Incomplete examples and equivalent responses
+            are incomplete. Begin an incomplete verdict with «إجابة ناقصة». Never reveal missing ideas on a partial answer.
+            A clarification asks the learner to state their complete answer. Judge the new full answer on its own.
             If the entire utterance is كرّر السؤال or تخطّ or أوقف المراجعة, say only «حسنًا», never grade or read another question yourself.
             Never ask follow-up questions or repeat the question on your own. End every response and wait.
             The following optional teacher preference applies only to wording and subject-specific grading: ${JSONObject.quote(guidance)}.
@@ -76,7 +90,7 @@ internal class LiveReview(
             "inputAudioTranscription" to obj(),
             "outputAudioTranscription" to obj(),
             "generationConfig" to obj("responseModalities" to array("AUDIO"), "speechConfig" to obj("voiceConfig" to obj("prebuiltVoiceConfig" to obj("voiceName" to voice)))),
-            "realtimeInputConfig" to obj("automaticActivityDetection" to obj("silenceDurationMs" to 600)),
+            "realtimeInputConfig" to obj("automaticActivityDetection" to obj("silenceDurationMs" to prefs.getInt("ai_silence", 600).coerceIn(300, 1500))),
             "systemInstruction" to obj("parts" to array(obj("text" to instructions)))
         ))
     }
@@ -100,7 +114,9 @@ internal class LiveReview(
         lastVoice = 0
         activeFrames = 0
         latencyLogged = false
-        val data = obj("task" to "Read the question field aloud verbatim now. End your turn immediately after the question.", "attempt" to attempt, "question" to card.question, "reference" to card.answer)
+        criteria = VoiceSettings.criteria(context, card.id)
+        clarificationUsed = false
+        val data = obj("required_ideas" to criteria.ideas, "incomplete_examples" to criteria.incompleteExamples, "task" to "Read the question field aloud verbatim now. End your turn immediately after the question.", "attempt" to attempt, "question" to card.question, "reference" to card.answer)
         send(obj("clientContent" to obj("turns" to array(obj("role" to "user", "parts" to array(obj("text" to data.toString())))), "turnComplete" to true)))
         status("يقرأ Gemini السؤال")
     }
@@ -148,7 +164,12 @@ internal class LiveReview(
     private fun play(bytes: ByteArray, card: VoiceQueue.Prompt) {
         stopMic()
         if (bytes.isEmpty()) return
-        if (!playedAudio) replyFrame = writtenFrames
+        if (!playedAudio) {
+            replyFrame = writtenFrames
+            val key = if (awaitingAnswer) "ai_feedback_speed" else "ai_question_speed"
+            val speed = prefs.getInt(key, 100).coerceIn(75, 150) / 100f
+            if (output.playbackParams.speed != speed) output.playbackParams = output.playbackParams.setSpeed(speed)
+        }
         var offset = 0
         while (offset < bytes.size) {
             val n = output.write(bytes, offset, minOf(bytes.size - offset, 1920))
@@ -166,7 +187,7 @@ internal class LiveReview(
     }
 
     private fun playCue(id: Int, card: VoiceQueue.Prompt) {
-        resources.openRawResource(id).use { play(it.readBytes(), card) }
+        context.resources.openRawResource(id).use { play(it.readBytes(), card) }
     }
 
     private fun playBuffered(chunks: MutableList<String>, card: VoiceQueue.Prompt) {
@@ -211,7 +232,7 @@ internal class LiveReview(
                 val message = if (listening) events.poll() else events.poll(35, TimeUnit.SECONDS)
                 if (message == null) {
                     check(listening) { "لم يصل ردّ من Gemini Live." }
-                    check(SystemClock.elapsedRealtime() - maxOf(listenSince, lastVoice) < 30_000) { "انتهت مهلة انتظار الإجابة." }
+                    check(SystemClock.elapsedRealtime() - maxOf(listenSince, lastVoice) < timeoutMs) { "انتهت مهلة انتظار الإجابة." }
                     capture()
                     continue
                 }
@@ -275,17 +296,25 @@ internal class LiveReview(
                         present(card)
                         continue
                     }
+                    var askForDetail = false
                     if (awaitingAnswer && !saved && learnerWords.isNotBlank() && !isNonAnswer(learnerWords.toString())) {
-                        val verdict = explicitVerdict(spokenVerdict.toString())
-                        if (verdict != null) {
+                        val result = assessReply(spokenVerdict.toString(), learnerWords.toString(), criteria)
+                        askForDetail = result == Assessment.INCOMPLETE && clarifyPartial && !clarificationUsed
+                        if (askForDetail) {
+                            clarificationUsed = true
+                            trace("partial_clarification attempt=$attempt", card.id)
+                        } else if (result != null) {
+                            val verdict = result == Assessment.CORRECT
                             queue.save(card, verdict)
                             saved = true
                             trace("live_saved_spoken attempt=" + attempt, card.id)
-                            if (verdict) playCue(R.raw.voice_correct, card)
+                            if (verdict) {
+                                if (announceCorrect) playCue(R.raw.voice_correct, card)
+                            } else if (result == Assessment.INCOMPLETE) playCue(R.raw.voice_incomplete, card)
                             else if (correction && feedbackAudio.isNotEmpty()) playBuffered(feedbackAudio, card)
                             else playCue(R.raw.voice_incorrect, card)
                             drain(writtenFrames)
-                            trace("feedback_played attempt=$attempt", card.id)
+                            if (playedAudio) trace("feedback_played attempt=$attempt", card.id)
                         }
                     }
                     playedAudio = false
@@ -293,12 +322,12 @@ internal class LiveReview(
                         card = queue.next() ?: return status("اكتملت المراجعة.")
                         present(card)
                     } else {
-                        if (awaitingAnswer) {
+                        if (awaitingAnswer && !askForDetail) {
                             repeats++
-                            check(repeats <= 2) { "لم يصل تقييم واضح بعد محاولتين. بقيت البطاقة دون تقييم." }
+                            check(repeats <= retryLimit) { "لم يصل تقييم واضح. بقيت البطاقة دون تقييم." }
                         }
                         if (awaitingAnswer) {
-                            playCue(R.raw.voice_retry, card)
+                            playCue(if (askForDetail) R.raw.voice_more_detail else R.raw.voice_retry, card)
                             drain(writtenFrames)
                             playedAudio = false
                         }
