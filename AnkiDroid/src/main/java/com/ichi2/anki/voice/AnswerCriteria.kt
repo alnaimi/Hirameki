@@ -17,9 +17,9 @@ internal fun assessReply(output: String): Assessment? {
 }
 
 internal fun precisionRule(mode: String) = when (mode) {
-    "meaning" -> "Accept the central idea in equivalent words; a contradiction is incorrect."
-    "terminology" -> "Require all essential ideas and any specified technical terms, numbers, and units. Accept accurate dialect or synonyms elsewhere."
-    else -> "Require every part requested by the question and supported by the reference. Accept equivalent terms, reasoning and dialect. Partial coverage is incomplete."
+    "meaning" -> "Accept a correct central idea in everyday words. For an open explanation, one correct causal idea suffices; a result without a requested reason does not. A contradiction is incorrect."
+    "terminology" -> "Require all essential ideas. For a scientific explanation, require the standard term naming the central mechanism when identified in the reference; accept recognized technical equivalents. An everyday description alone is incomplete. Require any specified numbers and units. Never demand incidental terms."
+    else -> "Require every part requested by the question and supported by the reference. For a scientific explanation, require the essential causal links, accepting a complete everyday description without technical labels. Accept equivalent terms, reasoning and dialect. Partial coverage is incomplete."
 }
 
 internal fun reviewRating(result: Assessment, clarified: Boolean, recallMs: Long?, easyMs: Long, hardMs: Long): Rating =
