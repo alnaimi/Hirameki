@@ -298,14 +298,15 @@ internal fun explicitVerdict(transcript: String): Boolean? {
 internal enum class VoiceCommand { REPEAT, SKIP, STOP }
 
 internal fun voiceCommand(transcript: String): VoiceCommand? {
-    val phrase = Normalizer.normalize(transcript, Normalizer.Form.NFD)
+    fun normalize(words: String) = Normalizer.normalize(words, Normalizer.Form.NFD)
         .replace(Regex("""[\p{M}ـ]"""), "")
-        .trim { it.isWhitespace() || !it.isLetterOrDigit() }
+        .trim { !it.isLetterOrDigit() }
         .replace(Regex("""\s+"""), " ")
+    val phrase = normalize(transcript)
     return when (phrase) {
-        "كرر السؤال", "اعد السؤال" -> VoiceCommand.REPEAT
-        "تخط", "تخطى", "تخطي", "تخط السؤال" -> VoiceCommand.SKIP
-        "اوقف المراجعة", "اوقف المراجعه" -> VoiceCommand.STOP
+        normalize("كرّر السؤال"), normalize("أعد السؤال") -> VoiceCommand.REPEAT
+        "تخط", "تخطى", "تخطي", normalize("تخط السؤال") -> VoiceCommand.SKIP
+        normalize("أوقف المراجعة"), normalize("أوقف المراجعه") -> VoiceCommand.STOP
         else -> null
     }
 }
