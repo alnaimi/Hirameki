@@ -347,7 +347,7 @@ internal class LiveReview(
                 }
                 resumed = !saved && presentedCurrent
                 if (saved) {
-                    current = nextCard() ?: return status("اكتملت المراجعة.")
+                    current = nextCard() ?: return status("انتهت المراجعة.")
                     presentedCurrent = false
                     resumeExtensionMs = null
                     saved = false
@@ -367,6 +367,7 @@ internal class LiveReview(
         var card = current
         var clarificationPreface: String? = null
         var pendingControl: VoiceCommand? = null
+        var finishingReview = false
         var rejectedReference = false
         var objectionReference: String? = null
         var choosingAfterUnknown = false
@@ -388,6 +389,21 @@ internal class LiveReview(
             pendingFeedback = phrase
             feedbackRetries = 0
             requestTutorSpeech(obj("task" to "speak_feedback", "phrase" to phrase))
+        }
+
+        fun finishReview() {
+            finishingReview = true
+            askChoice(SpokenFeedback.FINISHED)
+        }
+
+        fun advance() {
+            val next = nextCard()
+            if (next == null) {
+                finishReview()
+            } else {
+                card = next
+                present(card)
+            }
         }
 
         fun recordRating(rating: Rating, recallMs: Long? = null) {
@@ -550,12 +566,13 @@ internal class LiveReview(
                         drain(writtenFrames)
                         trace("feedback_played attempt=$attempt", card.id)
                     } else {
-                        check(pendingControl != null || saved || rejectedReference || objectionReference != null) {
+                        check(pendingControl != null || saved || rejectedReference || objectionReference != null || finishingReview) {
                             if (saved && !practice) "حُفظ التقييم وتعذّر تأكيد التعليق الصوتي." else "تعذّر تأكيد التعليق الصوتي."
                         }
                         trace("feedback_unavailable attempt=$attempt", card.id)
                     }
                     pendingFeedback = null
+                    if (finishingReview) return status("انتهت المراجعة.")
                     when (pendingControl) {
                         VoiceCommand.PAUSE -> { VoiceSession.setPause(true); throw Pause() }
                         VoiceCommand.STOP -> return status("أوقفت المراجعة.")
@@ -563,8 +580,7 @@ internal class LiveReview(
                             pendingControl = null
                             if (!practice) queue.skip(card)
                             trace("card_skipped attempt=$attempt", card.id)
-                            card = nextCard() ?: return status("اكتملت المراجعة.")
-                            present(card)
+                            advance()
                             continue
                         }
                         else -> Unit
@@ -573,16 +589,14 @@ internal class LiveReview(
                         rejectedReference = false
                         if (!practice) queue.skip(card)
                         trace("reference_incomplete_skipped attempt=$attempt", card.id)
-                        card = nextCard() ?: return status("اكتملت المراجعة.")
-                        present(card)
+                        advance()
                     } else if (objectionReference != null) {
                         reveal(card.copy(answer = checkNotNull(objectionReference)))
                     } else if (readCorrection) {
                         readCorrection = false
                         reveal(card)
                     } else if (saved) {
-                        card = nextCard() ?: return status("اكتملت المراجعة.")
-                        present(card)
+                        advance()
                     } else {
                         listenForAnswer(card, nextAnswerWindow, nextAnswerWindowMs)
                         nextAnswerWindow = AnswerWindow.NORMAL
@@ -610,9 +624,13 @@ internal class LiveReview(
                     if (objectionReference != null) {
                         objectionReference = null
                         revealing = false
-                        val next = if (practice) card else queue.resume(card) ?: return status("اكتملت المراجعة.")
-                        present(next, sameCard = next.id == card.id)
-                        card = next
+                        val next = if (practice) card else queue.resume(card)
+                        if (next == null) {
+                            finishReview()
+                        } else {
+                            present(next, sameCard = next.id == card.id)
+                            card = next
+                        }
                         continue
                     }
                     if (saved) {
@@ -621,9 +639,8 @@ internal class LiveReview(
                         trace("reference_revealed attempt=$attempt", card.id)
                         recordRating(Rating.AGAIN)
                     }
-                    card = nextCard() ?: return status("اكتملت المراجعة.")
                     revealing = false
-                    present(card)
+                    advance()
                     continue
                 }
                 if (!awaitingAnswer) {
@@ -815,8 +832,7 @@ internal class LiveReview(
                     }
                     playedAudio = false
                     if (saved) {
-                        card = nextCard() ?: return status("اكتملت المراجعة.")
-                        present(card)
+                        advance()
                     } else {
                         if (awaitingAnswer) {
                             repeats++
@@ -833,15 +849,16 @@ internal class LiveReview(
                 }
             }
         } catch (pause: Pause) {
-            if (!restoreAfterInterruptedObjection()) return status("اكتملت المراجعة.")
+            if (!restoreAfterInterruptedObjection()) return status("انتهت المراجعة.")
             throw pause
         } catch (error: IOException) {
-            if (!restoreAfterInterruptedObjection()) return status("اكتملت المراجعة.")
+            if (finishingReview) return status("انتهت المراجعة.")
+            if (!restoreAfterInterruptedObjection()) return status("انتهت المراجعة.")
             if (pendingControl == VoiceCommand.STOP) return status("أوقفت المراجعة.")
             if (pendingControl == VoiceCommand.SKIP) {
                 if (!practice) queue.skip(card)
                 trace("card_skipped_after_disconnect attempt=$attempt", card.id)
-                current = nextCard() ?: return status("اكتملت المراجعة.")
+                current = nextCard() ?: return status("انتهت المراجعة.")
                 presentedCurrent = false
                 firstAnswer = null
                 resumeExtensionMs = null
