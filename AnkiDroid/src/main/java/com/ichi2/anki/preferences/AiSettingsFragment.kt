@@ -31,7 +31,7 @@ class AiGradingFragment : SettingsFragment() {
     override val preferenceResource = R.xml.preferences_ai_grading
     override val analyticsScreenNameConstant = "prefs.ai.grading"
     override fun initSubscreen() {
-        val level = requireNotNull(findPreference<androidx.preference.ListPreference>("ai_precision"))
+        val level = requireNotNull(findPreference<androidx.preference.ListPreference>("ai_precision_policy"))
         level.value = com.ichi2.anki.voice.precisionMode(level.value)
     }
 }

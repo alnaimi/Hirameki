@@ -1321,6 +1321,7 @@ class NoteEditorViewModel(
             currentState.copy(
                 fields = fields,
                 tags = note.tags,
+                precisionOrdinal = currentCardState.value?.ord,
                 selectedDeckName = deckName,
                 selectedNoteTypeName = notetype.name,
                 isAddingNote = isAddingNote,
@@ -1392,6 +1393,7 @@ class NoteEditorViewModel(
             currentState.copy(
                 fields = fields,
                 tags = note.tags,
+                precisionOrdinal = currentCardState.value?.ord,
                 selectedDeckName = deckName,
                 selectedNoteTypeName = notetype.name,
                 isAddingNote = isAddingNote,

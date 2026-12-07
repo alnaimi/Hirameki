@@ -1,4 +1,5 @@
 <resources>
-    <string-array name="ai_precision_labels"><item>فهم الفكرة</item><item>إتقان الإجابة</item></string-array>
-    <string-array name="ai_precision_values"><item>meaning</item><item>terminology</item></string-array>
+    <string-array name="ai_precision_labels"><item>فهم الفكرة</item><item>الإجابة المكتملة</item><item>الحفظ بالنص</item><item>حسب البطاقة</item></string-array>
+    <string-array name="ai_precision_values"><item>meaning</item><item>terminology</item><item>verbatim</item><item>by_card</item></string-array>
+    <string name="card_precision_label">طريقة تقييم الإجابة · %1$s</string>
 </resources>

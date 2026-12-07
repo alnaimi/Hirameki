@@ -10,7 +10,7 @@ import kotlinx.coroutines.runBlocking
 
 /** Accessed serially by the microphone service's worker, including while the UI is stopped. */
 internal class VoiceQueue {
-    data class Prompt(val id: Long, val question: String, val answer: String)
+    data class Prompt(val id: Long, val question: String, val answer: String, val precision: String)
 
     private val presented = mutableSetOf<Long>()
     private var activeDeck = 0L
@@ -69,7 +69,7 @@ internal class VoiceQueue {
             }
             check(question.isNotBlank() && answer.isNotBlank()) { "تحتاج هذه البطاقة إلى سؤال وجواب نصيَّين للمراجعة الصوتية." }
             pending = state
-            Prompt(card.id, question, answer)
+            Prompt(card.id, question, answer, cardPrecision(card.note(this).tags, card.ord))
         }
     }
 

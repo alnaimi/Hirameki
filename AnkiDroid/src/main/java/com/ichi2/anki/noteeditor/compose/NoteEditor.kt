@@ -96,6 +96,7 @@ data class NoteEditorState(
     val isClozeType: Boolean = false,
     val isImageOcclusion: Boolean = false,
     val cardsInfo: String = "",
+    val precisionOrdinal: Int? = null,
     val focusedFieldIndex: Int? = null,
     val isTagsButtonEnabled: Boolean = true,
     val isCardsButtonEnabled: Boolean = true,
@@ -320,6 +321,25 @@ fun NoteEditorScreen(
                             isFocused = state.focusedFieldIndex == field.index,
                             capitalizeSentences = capitalizeSentences,
                         )
+                    }
+                }
+            }
+
+            val precisionLabels = androidx.compose.ui.res.stringArrayResource(R.array.ai_precision_labels)
+            val modes = com.ichi2.anki.voice.cardPrecisionModes
+            val selectedMode = com.ichi2.anki.voice.cardPrecision(state.tags, state.precisionOrdinal)
+            var showPrecision by remember { mutableStateOf(false) }
+            androidx.compose.foundation.layout.Box {
+                Button(onClick = { showPrecision = true }) {
+                    Text(stringResource(R.string.card_precision_label, precisionLabels[modes.indexOf(selectedMode)]))
+                }
+                androidx.compose.material3.DropdownMenu(expanded = showPrecision, onDismissRequest = { showPrecision = false }) {
+                    modes.forEachIndexed { index, mode ->
+                        DropdownMenuItem(text = { Text(precisionLabels[index]) }, onClick = {
+                            val prefix = com.ichi2.anki.voice.precisionPrefix(state.precisionOrdinal)
+                            onUpdateTags(state.tags.filterNot { it.startsWith(prefix, ignoreCase = true) }.toSet() + (prefix + mode))
+                            showPrecision = false
+                        })
                     }
                 }
             }

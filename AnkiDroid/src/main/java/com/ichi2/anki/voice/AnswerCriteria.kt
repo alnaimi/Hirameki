@@ -16,12 +16,23 @@ internal fun assessReply(output: String): Assessment? {
     return if (explicitVerdict(output) == false) Assessment.INCORRECT else null
 }
 
-internal fun precisionMode(value: String?) = if (value == "meaning") "meaning" else "terminology"
+internal val cardPrecisionModes = listOf("meaning", "terminology", "verbatim")
 
-internal fun precisionRule(mode: String) = if (mode == "meaning") {
-    "UNDERSTANDING: Accept the essential idea in the student's own words. One accurate causal connection can explain an open question. Require every part explicitly asked for."
-} else {
-    "MASTERY: Require all essential parts and causal links the question asks for. Accept accurate paraphrases and equivalent technical terms. Extra details on the back are optional."
+internal fun precisionMode(value: String?) = value?.takeIf { it in cardPrecisionModes } ?: "by_card"
+
+internal fun precisionPrefix(ordinal: Int?) = "Hirameki::Precision::${ordinal ?: "all"}::"
+
+internal fun cardPrecision(tags: List<String>, ordinal: Int?): String {
+    for (prefix in listOf(precisionPrefix(ordinal), precisionPrefix(null))) {
+        cardPrecisionModes.firstOrNull { mode -> tags.any { it.equals(prefix + mode, ignoreCase = true) } }?.let { return it }
+    }
+    return "terminology"
+}
+
+internal fun precisionRule(mode: String) = when (mode) {
+    "meaning" -> "Accept the central idea in the student's own words or dialect. A contradiction of the core idea is incorrect."
+    "verbatim" -> "Require the requested passage's spoken words in reference order. Substitutions, additions and reordered words do not match. A missing ending is incomplete. Ignore pauses and inaudible spelling distinctions. If the audio is unclear, ask for repetition."
+    else -> "Require every explicitly requested element. Accept equivalent explanations and terms. When asked to name a term require its actual name. Extra details on the back are optional."
 }
 
 internal fun reviewRating(result: Assessment, clarified: Boolean, recallMs: Long?, easyMs: Long, hardMs: Long): Rating =
