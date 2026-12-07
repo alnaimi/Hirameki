@@ -134,7 +134,10 @@ internal class LiveReview(
 
             Check whole-utterance commands before grading. For a reveal command from ${JSONObject.quote(commands.getValue(VoiceCommand.REVEAL))},
             read the current reference unless the utterance also matches the reference. When a command matches the reference, say only «حسنًا» and let the app ask for clarification. For any other command from ${JSONObject.quote(commands.filterKeys { it != VoiceCommand.REVEAL }.values.joinToString("، "))}, say only «حسنًا».
-            For unclear speech, noise, or an insufficient reference, say only «أعد الإجابة».
+            For unclear speech or noise, say only «أعد الإجابة».
+            If a clear answer cannot be graded because the written reference is plainly defective
+            (for instance, the question explicitly asks for two reasons and the reference supplies only one),
+            say only «مرجع ناقص». A reference that gives a valid concise answer is sufficient.
             For an answer, return one internal label and stop. Wrong: «خطأ». A standalone admission of not knowing, including colloquial Arabic: «لا أعرف». If the student offers a substantive answer, assess it even if they express uncertainty. A study answer matching the reference takes precedence over an admission of not knowing. Missing a required part: «ناقص».
             If the student independently corrects a substantive error before tutor intervention and the final answer meets grading_policy, prefer this label over every other correct label: «صحيح بعد تصحيح». Complete on a reasoning task: «صحيح بتعليل».
             Otherwise complete: «صحيح». Wait for the app to request clarification, a short confirmation or the correct answer.
@@ -363,9 +366,20 @@ internal class LiveReview(
         var card = current
         var clarificationPreface: String? = null
         var pendingControl: VoiceCommand? = null
+        var rejectedReference = false
+        var objectionReference: String? = null
         var choosingAfterUnknown = false
         var ambiguousCommand: VoiceCommand? = null
         var choiceAttempts = 0
+
+        fun restoreAfterInterruptedObjection(): Boolean {
+            if (objectionReference == null || practice) return true
+            val next = queue.resume(card) ?: return false
+            presentedCurrent = next.id == card.id
+            current = next
+            if (!presentedCurrent) firstAnswer = null
+            return true
+        }
 
         fun askChoice(type: SpokenFeedback) {
             timingEligible = false
@@ -503,7 +517,7 @@ internal class LiveReview(
                 }
                 // For an explicit reference request, play verified prefixes while the remaining audio arrives.
                 if (revealing && feedbackAudio.isNotEmpty()) {
-                    val prefix = card.answer.trim().split(Regex("""\s+""")).take(3).joinToString(" ")
+                    val prefix = (objectionReference ?: card.answer).trim().split(Regex("""\s+""")).take(3).joinToString(" ")
                     if (matchesSpokenQuestion(prefix, spokenVerdict.toString())) playBuffered(feedbackAudio, card)
                 }
                 if (!content.optBoolean("turnComplete")) continue
@@ -535,7 +549,7 @@ internal class LiveReview(
                         drain(writtenFrames)
                         trace("feedback_played attempt=$attempt", card.id)
                     } else {
-                        check(pendingControl != null || saved) {
+                        check(pendingControl != null || saved || rejectedReference || objectionReference != null) {
                             if (saved && !practice) "حُفظ التقييم وتعذّر تأكيد التعليق الصوتي." else "تعذّر تأكيد التعليق الصوتي."
                         }
                         trace("feedback_unavailable attempt=$attempt", card.id)
@@ -554,7 +568,15 @@ internal class LiveReview(
                         }
                         else -> Unit
                     }
-                    if (readCorrection) {
+                    if (rejectedReference) {
+                        rejectedReference = false
+                        if (!practice) queue.skip(card)
+                        trace("reference_incomplete_skipped attempt=$attempt", card.id)
+                        card = nextCard() ?: return status("اكتملت المراجعة.")
+                        present(card)
+                    } else if (objectionReference != null) {
+                        reveal(card.copy(answer = checkNotNull(objectionReference)))
+                    } else if (readCorrection) {
                         readCorrection = false
                         reveal(card)
                     } else if (saved) {
@@ -579,11 +601,19 @@ internal class LiveReview(
                         trace("command=REVEAL direct attempt=$attempt", card.id)
                         revealing = true
                     }
-                    check((playedAudio || feedbackAudio.isNotEmpty()) && matchesSpokenQuestion(card.answer, spokenVerdict.toString())) {
+                    check((playedAudio || feedbackAudio.isNotEmpty()) && matchesSpokenQuestion(objectionReference ?: card.answer, spokenVerdict.toString())) {
                         if (saved) "حُفظ التقييم وتعذّر تأكيد قراءة التصحيح." else "تعذّر تأكيد قراءة إجابة البطاقة. بقيت دون تقييم."
                     }
                     playBuffered(feedbackAudio, card)
                     drain(writtenFrames)
+                    if (objectionReference != null) {
+                        objectionReference = null
+                        revealing = false
+                        val next = if (practice) card else queue.resume(card) ?: return status("اكتملت المراجعة.")
+                        present(next, sameCard = next.id == card.id)
+                        card = next
+                        continue
+                    }
                     if (saved) {
                         trace("correction_played attempt=$attempt", card.id)
                     } else {
@@ -659,6 +689,18 @@ internal class LiveReview(
                                 reveal(card)
                                 continue
                             }
+                            VoiceCommand.OBJECT -> {
+                                val corrected = queue.acceptLastAnswer()
+                                if (corrected == null) {
+                                    askChoice(SpokenFeedback.OBJECTION_UNAVAILABLE)
+                                } else {
+                                    missed.removeAll { it.id == corrected.id }
+                                    objectionReference = corrected.answer
+                                    trace("objection_accepted card=${corrected.id} attempt=$attempt", card.id)
+                                    askChoice(SpokenFeedback.OBJECTION_ACCEPTED)
+                                }
+                                continue
+                            }
                             VoiceCommand.WAIT -> {
                                 val remaining = (listenSince + answerWindowMs - SystemClock.elapsedRealtime()).coerceAtLeast(1L)
                                 val granted = extendedCards.add(card.id)
@@ -697,6 +739,11 @@ internal class LiveReview(
                         continue
                     }
                     if (awaitingAnswer && !saved && learnerWords.isNotBlank() && !isNonAnswer(learnerWords.toString())) {
+                        if (!confirmedAnswer && feedbackWords(spokenVerdict.toString()) == listOf("مرجع", "ناقص")) {
+                            rejectedReference = true
+                            askChoice(SpokenFeedback.REFERENCE_INCOMPLETE)
+                            continue
+                        }
                         val result = if (confirmedAnswer) Assessment.CORRECT else assessReply(spokenVerdict.toString())
                         if (result == Assessment.INCOMPLETE && clarifyPartial && !clarificationUsed) {
                             firstAnswer = learnerWords.toString().trim()
@@ -758,7 +805,11 @@ internal class LiveReview(
                     }
                 }
             }
+        } catch (pause: Pause) {
+            if (!restoreAfterInterruptedObjection()) return status("اكتملت المراجعة.")
+            throw pause
         } catch (error: IOException) {
+            if (!restoreAfterInterruptedObjection()) return status("اكتملت المراجعة.")
             if (pendingControl == VoiceCommand.STOP) return status("أوقفت المراجعة.")
             if (pendingControl == VoiceCommand.SKIP) {
                 if (!practice) queue.skip(card)
@@ -772,6 +823,7 @@ internal class LiveReview(
             }
             throw error
         } finally {
+            if (objectionReference != null) revealing = false
             if (!saved) {
                 when {
                     nextAnswerWindow == AnswerWindow.EXTENDED -> resumeExtensionMs = nextAnswerWindowMs
@@ -808,6 +860,7 @@ internal enum class VoiceCommand(val key: String, val defaults: String) {
     REPEAT("ai_command_repeat", "كرّر السؤال، أعد السؤال"),
     SKIP("ai_command_skip", "تخطَّ، تخطى، تخطي، تخط السؤال"),
     STOP("ai_command_stop", "أوقف المراجعة، أوقف المراجعه"),
+    OBJECT("ai_command_object", "إجابتي صحيحة، راجع التقييم"),
     WAIT("ai_command_wait", "انتظر، اصبر"),
     PAUSE("ai_command_pause", "توقف مؤقتًا، إيقاف مؤقت"),
 }

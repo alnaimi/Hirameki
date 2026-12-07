@@ -12,6 +12,14 @@ import kotlinx.coroutines.runBlocking
 internal class VoiceQueue {
     data class Prompt(val id: Long, val question: String, val answer: String, val precision: String)
 
+    private data class LastRating(
+        val prompt: Prompt,
+        val state: CurrentQueueState,
+        val rating: CardAnswer.Rating,
+        val undoStep: Int,
+    )
+
+    private var lastRating: LastRating? = null
     private val presented = mutableSetOf<Long>()
     private var activeDeck = 0L
     private var pending: CurrentQueueState? = null
@@ -84,6 +92,32 @@ internal class VoiceQueue {
         }
     }
 
+    // Replace only this session's latest answer, never an intervening collection operation.
+    fun acceptLastAnswer(): Prompt? = runBlocking {
+        withCol {
+            val last = lastRating ?: return@withCol null
+            if (last.rating != CardAnswer.Rating.AGAIN) return@withCol last.prompt
+            val undo = undoStatus()
+            if (decks.selected() != activeDeck || undo.undo == null || undo.lastStep != last.undoStep) return@withCol null
+            undo()
+            try {
+                sched.answerCard(last.state, CardAnswer.Rating.GOOD)
+            } catch (error: Exception) {
+                redo()
+                throw error
+            }
+            lastRating = last.copy(rating = CardAnswer.Rating.GOOD, undoStep = undoStatus().lastStep)
+            pending = sched.currentQueueState()
+            last.prompt
+        }
+    }
+
+    fun resume(prompt: Prompt): Prompt? {
+        if (pending?.topCard?.id == prompt.id) return prompt
+        presented.remove(prompt.id)
+        return next()
+    }
+
     fun checkDeck() = runBlocking {
         withCol { check(decks.selected() == activeDeck) { "تغيّرت الحزمة أثناء الجلسة." } }
     }
@@ -96,6 +130,7 @@ internal class VoiceQueue {
                 getCard(prompt.id).reps == state.topCard.reps && sched.currentQueueState()?.topCard?.id == prompt.id
             ) { "تغيّرت حالة البطاقة، فتوقّف التقييم لتجنّب تكراره." }
             sched.answerCard(state, rating)
+            lastRating = LastRating(prompt, state, rating, undoStatus().lastStep)
             Unit
         }
     }
