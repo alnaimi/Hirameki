@@ -101,7 +101,7 @@ internal class LiveReview(
     private var playedAudio = false
 
     private fun send(message: JSONObject) {
-        check(socket.send(message.toString())) { "انقطع اتصال Gemini Live." }
+        if (!socket.send(message.toString())) throw IOException("انقطع اتصال Gemini Live.")
     }
 
     private fun setup(voice: String, guidance: String): JSONObject {
@@ -303,10 +303,11 @@ internal class LiveReview(
         try {
             current = queue.next() ?: return status("لا توجد بطاقات مستحقة.")
             var resumed = false
+            var pauseMessage = "المراجعة متوقفة مؤقتًا"
             while (true) {
                 generation = VoiceSession.pauseGeneration.get()
                 if (VoiceSession.paused.value) {
-                    if (VoiceSession.status.value != "المراجعة متوقفة مؤقتًا") status("المراجعة متوقفة مؤقتًا")
+                    if (VoiceSession.status.value != pauseMessage) status(pauseMessage)
                     Thread.sleep(100)
                     continue
                 }
@@ -315,13 +316,19 @@ internal class LiveReview(
                     return
                 } catch (_: Pause) {
                     trace("paused", current.id)
-                    if (saved) {
-                        current = nextCard() ?: return status("اكتملت المراجعة.")
-                        saved = false
-                        revealing = false
-                        firstAnswer = null
-                    }
-                    resumed = true
+                    pauseMessage = "المراجعة متوقفة مؤقتًا"
+                } catch (_: IOException) {
+                    trace("connection_interrupted attempt=$attempt", current.id)
+                    pauseMessage = "انقطع الاتصال. اضغط استئناف للمحاولة مجددًا."
+                    VoiceSession.setPause(true)
+                    revealing = false
+                }
+                resumed = !saved
+                if (saved) {
+                    current = nextCard() ?: return status("اكتملت المراجعة.")
+                    saved = false
+                    revealing = false
+                    firstAnswer = null
                 }
             }
         } finally { Thread.interrupted(); queue.close() }
@@ -359,9 +366,9 @@ internal class LiveReview(
                 "grading_policy" to precisionRule(precision)))
         }
         val events = LinkedBlockingQueue<String>(512)
-        val error = java.util.concurrent.atomic.AtomicReference<String?>()
+        val error = java.util.concurrent.atomic.AtomicReference<Exception?>()
         fun enqueue(message: String) {
-            if (!events.offer(message)) error.set("تعذّرت مواكبة البث الصوتي.")
+            if (!events.offer(message)) error.set(IOException("تعذّرت مواكبة البث الصوتي."))
         }
         writtenFrames = 0
         listening = false
@@ -375,11 +382,14 @@ internal class LiveReview(
                 override fun onMessage(webSocket: WebSocket, text: String) = enqueue(text)
                 override fun onMessage(webSocket: WebSocket, bytes: ByteString) = enqueue(bytes.utf8())
                 override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
-                    error.set("أغلق Gemini الجلسة (رمز $code).")
+                    val message = "أغلق Gemini الجلسة (رمز $code)."
+                    error.set(if (code == 1008) IllegalStateException(message) else IOException(message))
                     enqueue("{}")
                 }
                 override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                    error.set("تعذّر الاتصال بـ Gemini Live" + (response?.let { " (${it.code})" } ?: ""))
+                    val message = "تعذّر الاتصال بـ Gemini Live" + (response?.let { " (${it.code})" } ?: "")
+                    val code = response?.code
+                    error.set(if (code != null && code in 400..499 && code != 408) IllegalStateException(message) else IOException(message, t))
                     enqueue("{}")
                 }
             })
@@ -393,11 +403,11 @@ internal class LiveReview(
             var lastEvent = SystemClock.elapsedRealtime()
             while (!Thread.currentThread().isInterrupted) {
                 checkPause()
-                error.get()?.let { throw IOException(it) }
+                error.get()?.let { throw it }
                 val message = if (listening) events.poll() else events.poll(100, TimeUnit.MILLISECONDS)
                 if (message == null) {
                     if (!listening) {
-                        check(SystemClock.elapsedRealtime() - lastEvent < 35000) { "لم يصل ردّ من Gemini Live." }
+                        if (SystemClock.elapsedRealtime() - lastEvent >= 35000) throw IOException("لم يصل ردّ من Gemini Live.")
                         continue
                     }
                     lastEvent = SystemClock.elapsedRealtime()
@@ -498,6 +508,7 @@ internal class LiveReview(
                     }
                     pendingFeedback = null
                     when (pendingControl) {
+                        VoiceCommand.PAUSE -> { VoiceSession.setPause(true); throw Pause() }
                         VoiceCommand.STOP -> return status("أوقفت المراجعة.")
                         VoiceCommand.SKIP -> {
                             pendingControl = null
@@ -583,9 +594,12 @@ internal class LiveReview(
                                 requestTutorSpeech(obj("task" to "speak_feedback", "phrase" to phrase))
                                 continue
                             }
-                            VoiceCommand.PAUSE -> { VoiceSession.setPause(true); throw Pause() }
-                            VoiceCommand.STOP, VoiceCommand.SKIP -> {
-                                val type = if (command == VoiceCommand.STOP) SpokenFeedback.STOP else SpokenFeedback.SKIP
+                            VoiceCommand.PAUSE, VoiceCommand.STOP, VoiceCommand.SKIP -> {
+                                val type = when (command) {
+                                    VoiceCommand.PAUSE -> SpokenFeedback.PAUSE
+                                    VoiceCommand.STOP -> SpokenFeedback.STOP
+                                    else -> SpokenFeedback.SKIP
+                                }
                                 val phrase = feedback(type)
                                 pendingControl = command
                                 pendingFeedback = phrase

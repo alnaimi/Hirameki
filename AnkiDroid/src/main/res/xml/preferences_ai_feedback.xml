@@ -18,6 +18,7 @@
     <EditTextPreference android:key="ai_reply_wait_granted" android:title="منح وقت إضافي" android:defaultValue="\&quot;حسنًا، خذ وقتك\&quot;" app:useSimpleSummaryProvider="true" />
     <EditTextPreference android:key="ai_reply_wait_used" android:title="سبق استخدام الوقت الإضافي" android:defaultValue="استخدمت المهلة الإضافية لهذه البطاقة" app:useSimpleSummaryProvider="true" />
     <EditTextPreference android:key="ai_reply_skip" android:title="تخطّي السؤال" android:defaultValue="\&quot;حسنًا، السؤال التالي\&quot;" app:useSimpleSummaryProvider="true" />
+    <EditTextPreference android:key="ai_reply_pause" android:title="إيقاف المراجعة مؤقتًا" android:defaultValue="\&quot;حسنًا، أوقفت المراجعة مؤقتًا\&quot;" app:useSimpleSummaryProvider="true" />
     <EditTextPreference android:key="ai_reply_stop" android:title="إنهاء المراجعة" android:defaultValue="\&quot;حسنًا، أنهيتُ المراجعة\&quot;" app:useSimpleSummaryProvider="true" />
   </PreferenceCategory>
 </PreferenceScreen>

@@ -15,6 +15,7 @@ internal enum class SpokenFeedback(val key: String, val default: String) {
     WAIT_GRANTED("ai_reply_wait_granted", "حسنًا، خذ وقتك"),
     WAIT_USED("ai_reply_wait_used", "استخدمت المهلة الإضافية لهذه البطاقة"),
     SKIP("ai_reply_skip", "حسنًا، السؤال التالي"),
+    PAUSE("ai_reply_pause", "حسنًا، أوقفت المراجعة مؤقتًا"),
     STOP("ai_reply_stop", "حسنًا، أنهيتُ المراجعة"),
 }
 
