@@ -527,7 +527,8 @@ internal class LiveReview(
                             val phrase = when {
                                 !verdict && result == Assessment.INCOMPLETE -> "إجابتك غير مكتملة"
                                 !verdict -> "إجابتك خاطئة"
-                                announceCorrect && result == Assessment.CORRECT && !clarificationUsed -> "صحيح"
+                                announceCorrect && !clarificationUsed && result == Assessment.REASONED -> "تعليلك صحيح"
+                                announceCorrect && !clarificationUsed -> "صحيح"
                                 announceCorrect -> "إجابتك صحيحة"
                                 else -> null
                             }
