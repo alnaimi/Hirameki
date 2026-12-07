@@ -59,6 +59,9 @@ internal class LiveReview(
     private val clarifyPartial = prefs.getBoolean("ai_clarify", true)
     private val announceCorrect = prefs.getBoolean("ai_announce", true)
     private val timeoutMs = prefs.getInt("ai_timeout", 30).coerceIn(10, 90) * 1000L
+    private val extendedCards = mutableSetOf<Long>()
+    private val timeoutResponseWindowMs = 8_000L
+    private var answerWindowMs = timeoutMs
     private val retryLimit = prefs.getInt("ai_retries", 2).coerceIn(0, 4)
     private val timedRatings = prefs.getBoolean("ai_timed_ratings", true)
     private val easyMs = 1000L * prefs.getInt("ai_easy_seconds", 2).coerceIn(1, 5)
@@ -252,7 +255,8 @@ internal class LiveReview(
         playedAudio = true
     }
 
-    private fun listenForAnswer(card: VoiceQueue.Prompt) {
+    private fun listenForAnswer(card: VoiceQueue.Prompt, windowMs: Long = timeoutMs) {
+        answerWindowMs = windowMs
         playedAudio = false
         spokenVerdict.clear()
         learnerWords.clear()
@@ -320,6 +324,7 @@ internal class LiveReview(
 
     private fun connection(key: String, voice: String, correction: Boolean, guidance: String, resumed: Boolean) {
         var pendingFeedback: String? = null
+        var nextAnswerWindowMs = timeoutMs
         var feedbackRetries = 0
         var readCorrection = false
         var card = current
@@ -389,7 +394,20 @@ internal class LiveReview(
                         continue
                     }
                     lastEvent = SystemClock.elapsedRealtime()
-                    check(SystemClock.elapsedRealtime() - maxOf(listenSince, lastVoice) < timeoutMs) { "انتهت مهلة انتظار الإجابة." }
+                    if (lastEvent - maxOf(listenSince, lastVoice) >= answerWindowMs) {
+                        if (answerWindowMs == timeoutResponseWindowMs || card.id in extendedCards) {
+                            trace("answer_timeout_paused attempt=$attempt", card.id)
+                            VoiceSession.setPause(true)
+                            throw Pause()
+                        }
+                        timingEligible = false
+                        val phrase = "هل تحتاج وقتًا إضافيًا؟ قل انتظر أو تخطّ"
+                        pendingFeedback = phrase
+                        feedbackRetries = 0
+                        nextAnswerWindowMs = timeoutResponseWindowMs
+                        requestTutorSpeech(obj("task" to "speak_feedback", "phrase" to phrase))
+                        continue
+                    }
                     capture()
                     continue
                 }
@@ -472,7 +490,8 @@ internal class LiveReview(
                         card = nextCard() ?: return status("اكتملت المراجعة.")
                         present(card)
                     } else {
-                        listenForAnswer(card)
+                        listenForAnswer(card, nextAnswerWindowMs)
+                        nextAnswerWindowMs = timeoutMs
                     }
                     continue
                 }
@@ -519,6 +538,23 @@ internal class LiveReview(
                         when (command) {
                             VoiceCommand.REVEAL -> {
                                 reveal(card)
+                                continue
+                            }
+                            VoiceCommand.WAIT -> {
+                                val remaining = (listenSince + answerWindowMs - SystemClock.elapsedRealtime()).coerceAtLeast(1L)
+                                val granted = extendedCards.add(card.id)
+                                val phrase = if (granted) {
+                                    nextAnswerWindowMs = if (answerWindowMs == timeoutResponseWindowMs) 30_000L else remaining + 30_000L
+                                    trace("answer_extension_granted attempt=$attempt", card.id)
+                                    "حسنًا، خذ وقتك"
+                                } else {
+                                    nextAnswerWindowMs = remaining
+                                    "استخدمت المهلة الإضافية لهذه البطاقة"
+                                }
+                                timingEligible = false
+                                pendingFeedback = phrase
+                                feedbackRetries = 0
+                                requestTutorSpeech(obj("task" to "speak_feedback", "phrase" to phrase))
                                 continue
                             }
                             VoiceCommand.PAUSE -> { VoiceSession.setPause(true); throw Pause() }
@@ -623,6 +659,7 @@ internal enum class VoiceCommand(val key: String, val defaults: String) {
     REPEAT("ai_command_repeat", "كرّر السؤال، أعد السؤال"),
     SKIP("ai_command_skip", "تخطَّ، تخطى، تخطي، تخط السؤال"),
     STOP("ai_command_stop", "أوقف المراجعة، أوقف المراجعه"),
+    WAIT("ai_command_wait", "انتظر، اصبر"),
     PAUSE("ai_command_pause", "توقف مؤقتًا، إيقاف مؤقت"),
 }
 

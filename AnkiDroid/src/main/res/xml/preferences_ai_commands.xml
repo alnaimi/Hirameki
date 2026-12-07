@@ -5,4 +5,5 @@
         <EditTextPreference android:key="ai_command_skip" android:title="تخطّي البطاقة حتى يوم الدراسة التالي" android:defaultValue="تخطَّ، تخطى، تخطي، تخط السؤال" app:useSimpleSummaryProvider="true"/>
         <EditTextPreference android:key="ai_command_stop" android:title="إنهاء الجلسة" android:defaultValue="أوقف المراجعة، أوقف المراجعه" app:useSimpleSummaryProvider="true"/>
         <EditTextPreference android:key="ai_command_pause" android:title="إيقاف مؤقت" android:defaultValue="توقف مؤقتًا، إيقاف مؤقت" app:useSimpleSummaryProvider="true"/>
+        <EditTextPreference android:key="ai_command_wait" android:title="طلب مهلة إضافية" android:defaultValue="انتظر، اصبر" app:useSimpleSummaryProvider="true"/>
 </PreferenceScreen>
