@@ -1,5 +1,5 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:title="عبارات الردود">
-    <Preference android:selectable="false" android:summary="افصل بين الردود البديلة بفاصلة أو بسطر جديد. لكتابة فاصلة داخل الرد، ضع العبارة كاملة بين علامتي اقتباس مستقيمتين، مثل &quot;حسنًا، السؤال التالي&quot;." />
+    <Preference android:title="طريقة الاستخدام" android:key="ai_help_reply_usage" android:selectable="false" />
     <PreferenceCategory android:title="حالات الإجابة">
         <EditTextPreference android:key="ai_reply_unknown" android:title="الطالب يقول إنه لا يعرف الإجابة" android:defaultValue="السؤال التالي أم تسمع الإجابة؟" app:useSimpleSummaryProvider="true" />
         <EditTextPreference android:key="ai_reply_command_collision" android:title="عبارة تصلح جوابًا وأمرًا صوتيًا" android:defaultValue="هل تقصد جواب السؤال أم الأمر الصوتي؟ قل جواب أو أمر" app:useSimpleSummaryProvider="true" />

@@ -35,7 +35,6 @@ abstract class AiHelpSettingsFragment : SettingsFragment() {
                     ?: return
                 val existing = host.findViewWithTag<AppCompatImageButton>(HELP_BUTTON_TAG)
                 val help = helpResources[preference.key]?.let(::getString)
-                    ?: preference.summary?.takeIf { !preference.isSelectable && !preference.title.isNullOrBlank() }
                 if (help.isNullOrBlank()) {
                     existing?.visibility = View.GONE
                     return
@@ -84,59 +83,28 @@ abstract class AiHelpSettingsFragment : SettingsFragment() {
     private companion object {
         const val HELP_BUTTON_TAG = "ai_preference_help"
         val helpResources = mapOf(
+            "ai_help_overview" to R.string.help_ai_help_overview,
             "ai_page_grading" to R.string.help_ai_page_grading,
             "ai_page_feedback" to R.string.help_ai_page_feedback,
             "ai_page_voice" to R.string.help_ai_page_voice,
             "ai_page_audio" to R.string.help_ai_page_audio,
             "ai_page_commands" to R.string.help_ai_page_commands,
             "ai_page_connection" to R.string.help_ai_page_connection,
-            "gemini_key_input" to R.string.help_gemini_key_input,
-            "gemini_voice" to R.string.help_gemini_voice,
-            "ai_question_speed" to R.string.help_ai_question_speed,
-            "ai_feedback_speed" to R.string.help_ai_feedback_speed,
-            "ai_precision_policy" to R.string.help_ai_precision_policy,
+            "ai_timeout" to R.string.help_ai_timeout,
+            "ai_silence" to R.string.help_ai_silence,
+            "ai_retries" to R.string.help_ai_retries,
+            "ai_help_command_usage" to R.string.help_ai_help_command_usage,
+            "ai_help_reply_usage" to R.string.help_ai_help_reply_usage,
+            "ai_help_precision_levels" to R.string.help_ai_help_precision_levels,
+            "ai_help_grading_rules" to R.string.help_ai_help_grading_rules,
             "gemini_guidance" to R.string.help_gemini_guidance,
             "ai_wrong_answer_retries" to R.string.help_ai_wrong_answer_retries,
             "ai_clarify" to R.string.help_ai_clarify,
             "gemini_correction" to R.string.help_gemini_correction,
-            "ai_announce" to R.string.help_ai_announce,
             "ai_revisit" to R.string.help_ai_revisit,
             "ai_practice_rounds" to R.string.help_ai_practice_rounds,
+            "ai_help_ratings" to R.string.help_ai_help_ratings,
             "ai_timed_ratings" to R.string.help_ai_timed_ratings,
-            "ai_easy_seconds" to R.string.help_ai_easy_seconds,
-            "ai_hard_seconds" to R.string.help_ai_hard_seconds,
-            "ai_timeout" to R.string.help_ai_timeout,
-            "ai_silence" to R.string.help_ai_silence,
-            "ai_retries" to R.string.help_ai_retries,
-            "ai_command_reveal" to R.string.help_ai_command_reveal,
-            "ai_command_repeat" to R.string.help_ai_command_repeat,
-            "ai_command_skip" to R.string.help_ai_command_skip,
-            "ai_command_stop" to R.string.help_ai_command_stop,
-            "ai_command_pause" to R.string.help_ai_command_pause,
-            "ai_command_object" to R.string.help_ai_command_object,
-            "ai_command_wait" to R.string.help_ai_command_wait,
-            "ai_reply_wrong_retry" to R.string.help_ai_reply_wrong_retry,
-            "ai_reply_completed" to R.string.help_ai_reply_completed,
-            "ai_reply_wrong" to R.string.help_ai_reply_wrong,
-            "ai_reply_before_correction" to R.string.help_ai_reply_before_correction,
-            "ai_reply_incomplete" to R.string.help_ai_reply_incomplete,
-            "ai_reply_clarification" to R.string.help_ai_reply_clarification,
-            "ai_reply_correct" to R.string.help_ai_reply_correct,
-            "ai_reply_reasoned" to R.string.help_ai_reply_reasoned,
-            "ai_reply_skip" to R.string.help_ai_reply_skip,
-            "ai_reply_stop" to R.string.help_ai_reply_stop,
-            "ai_reply_pause" to R.string.help_ai_reply_pause,
-            "ai_reply_objection_accepted" to R.string.help_ai_reply_objection_accepted,
-            "ai_reply_objection_unavailable" to R.string.help_ai_reply_objection_unavailable,
-            "ai_reply_wait_granted" to R.string.help_ai_reply_wait_granted,
-            "ai_reply_wait_used" to R.string.help_ai_reply_wait_used,
-            "ai_reply_wait_collision" to R.string.help_ai_reply_wait_collision,
-            "ai_reply_timeout" to R.string.help_ai_reply_timeout,
-            "ai_reply_unclear" to R.string.help_ai_reply_unclear,
-            "ai_reply_unknown" to R.string.help_ai_reply_unknown,
-            "ai_reply_command_collision" to R.string.help_ai_reply_command_collision,
-            "ai_reply_reference_incomplete" to R.string.help_ai_reply_reference_incomplete,
-            "ai_reply_finished" to R.string.help_ai_reply_finished,
         )
     }
 }
