@@ -262,6 +262,12 @@ fun getFragmentFromXmlRes(
 ): SettingsFragment? =
     when (screen) {
         R.xml.preferences_ai -> AiSettingsFragment()
+        R.xml.preferences_ai_grading -> AiGradingFragment()
+        R.xml.preferences_ai_feedback -> AiFeedbackFragment()
+        R.xml.preferences_ai_voice -> AiVoiceFragment()
+        R.xml.preferences_ai_audio -> AiAudioFragment()
+        R.xml.preferences_ai_commands -> AiCommandsFragment()
+        R.xml.preferences_ai_connection -> AiConnectionFragment()
         R.xml.preferences_general -> GeneralSettingsFragment()
         R.xml.preferences_reviewing -> ReviewingSettingsFragment()
         R.xml.preferences_sync -> SyncSettingsFragment()

@@ -1,0 +1,11 @@
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:title="صوت المعلّم">
+    <PreferenceCategory android:title="اختيار الصوت" app:iconSpaceReserved="false">
+        <ListPreference android:key="gemini_voice" android:title="صوت متحدث الذكاء الاصطناعي" android:defaultValue="Kore" android:entries="@array/gemini_voice_labels" android:entryValues="@array/gemini_voices" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false"/>
+    </PreferenceCategory>
+    <PreferenceCategory android:title="سرعة النطق" app:iconSpaceReserved="false">
+        <SeekBarPreference android:key="ai_question_speed" android:title="سرعة قراءة السؤال (%)" app:min="75" android:max="150" app:seekBarIncrement="5" android:defaultValue="100" app:showSeekBarValue="true" app:iconSpaceReserved="false"/>
+        <SeekBarPreference android:key="ai_feedback_speed" android:title="سرعة نطق الرد (%)" app:min="75" android:max="150" app:seekBarIncrement="5" android:defaultValue="100" app:showSeekBarValue="true" app:iconSpaceReserved="false"/>
+    </PreferenceCategory>
+</PreferenceScreen>

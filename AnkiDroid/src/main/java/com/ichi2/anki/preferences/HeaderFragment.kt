@@ -98,6 +98,16 @@ class HeaderFragment : SettingsFragment() {
                 index(R.xml.preferences_general)
                 index(R.xml.preferences_reviewing)
                 index(R.xml.preferences_ai)
+                for (screen in listOf(
+                    R.xml.preferences_ai_grading,
+                    R.xml.preferences_ai_feedback,
+                    R.xml.preferences_ai_voice,
+                    R.xml.preferences_ai_audio,
+                    R.xml.preferences_ai_commands,
+                    R.xml.preferences_ai_connection,
+                )) {
+                    index(screen).addBreadcrumb(R.string.ai_review_settings_title)
+                }
                 index(R.xml.preferences_sync)
                 index(R.xml.preferences_custom_sync_server)
                     .addBreadcrumb(R.string.pref_cat_sync)

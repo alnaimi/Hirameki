@@ -58,7 +58,7 @@ internal fun VoiceControl() {
     }) { Icon(painterResource(if (paused) R.drawable.round_play_arrow_24 else R.drawable.round_pause_24), if (paused) "استئناف المراجعة" else "إيقاف مؤقت") }
     IconButton(onClick = {
         if (active) context.stopService(service)
-        else if (!VoiceSettings.configured(context)) context.startActivity(com.ichi2.anki.preferences.PreferencesActivity.getIntent(context, com.ichi2.anki.preferences.AiSettingsFragment::class))
+        else if (!VoiceSettings.configured(context)) context.startActivity(com.ichi2.anki.preferences.PreferencesActivity.getIntent(context, com.ichi2.anki.preferences.AiConnectionFragment::class))
         else {
             val wanted = mutableListOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.BLUETOOTH_CONNECT)
             if (Build.VERSION.SDK_INT >= 33) wanted.add(Manifest.permission.POST_NOTIFICATIONS)

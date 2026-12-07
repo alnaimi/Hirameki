@@ -1,0 +1,7 @@
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:title="اتصال Gemini">
+    <PreferenceCategory android:title="حساب الخدمة" app:iconSpaceReserved="false">
+        <EditTextPreference android:key="gemini_key_input" android:title="مفتاح Gemini" android:persistent="false" app:iconSpaceReserved="false"/>
+    </PreferenceCategory>
+</PreferenceScreen>

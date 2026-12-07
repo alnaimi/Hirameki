@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_review_settings_title">المراجعة بالذكاء الاصطناعي</string>
+    <string name="ai_connection_key_saved">المفتاح محفوظ</string>
+    <string name="ai_connection_key_missing">أدخل مفتاحك</string>
+    <string name="ai_feedback_invalid_variants">أدخل عبارة واحدة على الأقل. الحد الأقصى لكل عبارة ١٦٠ حرفًا.</string>
+</resources>

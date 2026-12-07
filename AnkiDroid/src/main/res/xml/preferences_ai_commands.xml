@@ -1,6 +1,6 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:title="الأوامر الصوتية">
-        <Preference android:selectable="false" android:summary="قل العبارة وحدها. يمكنك إدخال عدة عبارات لكل أمر والفصل بينها بفاصلة. الأوامر لا تسجّل تقييمًا. أثناء التوقف يُغلق الميكروفون؛ للاستئناف اضغط ▶ في الشاشة أو إشعار الهاتف."/>
-        <EditTextPreference android:key="ai_command_reveal" android:title="سماع الإجابة والانتقال دون تقييم" android:defaultValue="أعطني الإجابة، أعطني الجواب" app:useSimpleSummaryProvider="true"/>
+        <Preference android:selectable="false" android:summary="قل العبارة وحدها. يمكنك إدخال عدة عبارات لكل أمر والفصل بينها بفاصلة. طلب الإجابة يُسجّل «مرة أخرى» في المراجعة. أثناء التوقف يُغلق الميكروفون؛ للاستئناف اضغط ▶ في الشاشة أو إشعار الهاتف."/>
+        <EditTextPreference android:key="ai_command_reveal" android:title="سماع الإجابة والانتقال" android:defaultValue="أعطني الإجابة، أعطني الجواب" app:useSimpleSummaryProvider="true"/>
         <EditTextPreference android:key="ai_command_repeat" android:title="تكرار السؤال" android:defaultValue="كرّر السؤال، أعد السؤال" app:useSimpleSummaryProvider="true"/>
         <EditTextPreference android:key="ai_command_skip" android:title="تخطّي البطاقة حتى يوم الدراسة التالي" android:defaultValue="تخطَّ، تخطى، تخطي، تخط السؤال" app:useSimpleSummaryProvider="true"/>
         <EditTextPreference android:key="ai_command_stop" android:title="إنهاء الجلسة" android:defaultValue="أوقف المراجعة، أوقف المراجعه" app:useSimpleSummaryProvider="true"/>
