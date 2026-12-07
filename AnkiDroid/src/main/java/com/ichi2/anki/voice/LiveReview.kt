@@ -133,9 +133,9 @@ internal class LiveReview(
             During these playback tasks do not assess the student. After a retry cue grade the new answer on its own. If first_answer exists, keep it for clarification.
 
             Check whole-utterance commands before grading. For a reveal command from ${JSONObject.quote(commands.getValue(VoiceCommand.REVEAL))},
-            read the current reference. For any other command from ${JSONObject.quote(commands.filterKeys { it != VoiceCommand.REVEAL }.values.joinToString("، "))}, say only «حسنًا».
+            read the current reference unless the utterance also matches the reference. When a command matches the reference, say only «حسنًا» and let the app ask for clarification. For any other command from ${JSONObject.quote(commands.filterKeys { it != VoiceCommand.REVEAL }.values.joinToString("، "))}, say only «حسنًا».
             For unclear speech, noise, or an insufficient reference, say only «أعد الإجابة».
-            For an answer, return one internal label and stop. Wrong or "I don't know": «خطأ». Missing a required part: «ناقص».
+            For an answer, return one internal label and stop. Wrong: «خطأ». A standalone admission of not knowing, including colloquial Arabic: «لا أعرف». If the student offers a substantive answer, assess it even if they express uncertainty. A study answer matching the reference takes precedence over an admission of not knowing. Missing a required part: «ناقص».
             If the student independently corrects a substantive error before tutor intervention and the final answer meets grading_policy, prefer this label over every other correct label: «صحيح بعد تصحيح». Complete on a reasoning task: «صحيح بتعليل».
             Otherwise complete: «صحيح». Wait for the app to request clarification, a short confirmation or the correct answer.
             Optional teacher preference within these rules: ${JSONObject.quote(guidance)}.
@@ -363,6 +363,18 @@ internal class LiveReview(
         var card = current
         var clarificationPreface: String? = null
         var pendingControl: VoiceCommand? = null
+        var choosingAfterUnknown = false
+        var ambiguousCommand: VoiceCommand? = null
+        var choiceAttempts = 0
+
+        fun askChoice(type: SpokenFeedback) {
+            timingEligible = false
+            val phrase = feedback(type)
+            pendingFeedback = phrase
+            feedbackRetries = 0
+            requestTutorSpeech(obj("task" to "speak_feedback", "phrase" to phrase))
+        }
+
         fun recordRating(rating: Rating, recallMs: Long? = null) {
             checkPause()
             if (practice) {
@@ -555,8 +567,12 @@ internal class LiveReview(
                     }
                     continue
                 }
-                val directReveal = !revealing && awaitingAnswer &&
-                    voiceCommand(learnerWords.toString(), commands) == VoiceCommand.REVEAL &&
+                val transcript = learnerWords.toString()
+                val spokenCommand = if (awaitingAnswer) voiceCommand(transcript, commands) else null
+                val matchesReference = awaitingAnswer && transcript.isNotBlank() &&
+                    feedbackWords(transcript) == feedbackWords(card.answer)
+                val directReveal = !revealing && !matchesReference && !choosingAfterUnknown && ambiguousCommand == null &&
+                    spokenCommand == VoiceCommand.REVEAL &&
                     feedbackAudio.isNotEmpty() && matchesSpokenQuestion(card.answer, spokenVerdict.toString())
                 if (revealing || directReveal) {
                     if (directReveal) {
@@ -592,7 +608,50 @@ internal class LiveReview(
                 if (playedAudio || (awaitingAnswer && (learnerWords.isNotBlank() || feedbackAudio.isNotEmpty()))) {
                     drain(writtenFrames)
                     stopMic()
-                    val command = if (awaitingAnswer) voiceCommand(learnerWords.toString(), commands) else null
+                    var command = spokenCommand
+                    var confirmedAnswer = false
+                    val pendingAmbiguity = ambiguousCommand
+                    if (pendingAmbiguity != null || choosingAfterUnknown) {
+                        val choice = feedbackWords(transcript).joinToString(" ")
+                        when {
+                            pendingAmbiguity != null && choice in answerChoiceWords -> {
+                                confirmedAnswer = true
+                                command = null
+                            }
+                            pendingAmbiguity != null && choice in commandChoiceWords -> command = pendingAmbiguity
+                            choosingAfterUnknown && (choice in hearAnswerWords || command == VoiceCommand.REVEAL) -> command = VoiceCommand.REVEAL
+                            choosingAfterUnknown && (choice in nextQuestionWords || command == VoiceCommand.SKIP) -> command = VoiceCommand.SKIP
+                            command == VoiceCommand.STOP || command == VoiceCommand.PAUSE -> Unit
+                            choosingAfterUnknown && matchesReference -> {
+                                confirmedAnswer = true
+                                command = null
+                            }
+                            else -> {
+                                if (++choiceAttempts > retryLimit + 1) {
+                                    VoiceSession.setPause(true)
+                                    throw Pause()
+                                }
+                                askChoice(if (choosingAfterUnknown) SpokenFeedback.UNKNOWN else collisionFeedback(checkNotNull(pendingAmbiguity)))
+                                continue
+                            }
+                        }
+                        ambiguousCommand = null
+                        choosingAfterUnknown = false
+                        choiceAttempts = 0
+                    } else if (command != null && matchesReference) {
+                        ambiguousCommand = command
+                        trace("command_answer_collision attempt=$attempt", card.id)
+                        askChoice(collisionFeedback(command))
+                        continue
+                    } else if (awaitingAnswer && command == null && !matchesReference && transcript.isNotBlank() &&
+                        (feedbackWords(transcript).joinToString(" ") in unknownAnswerWords ||
+                            feedbackWords(spokenVerdict.toString()) == listOf("لا", "اعرف"))
+                    ) {
+                        choosingAfterUnknown = true
+                        trace("unknown_answer_choice attempt=$attempt", card.id)
+                        askChoice(SpokenFeedback.UNKNOWN)
+                        continue
+                    }
                     if (command != null) {
                         trace("command=$command attempt=$attempt", card.id)
                         when (command) {
@@ -638,7 +697,7 @@ internal class LiveReview(
                         continue
                     }
                     if (awaitingAnswer && !saved && learnerWords.isNotBlank() && !isNonAnswer(learnerWords.toString())) {
-                        val result = assessReply(spokenVerdict.toString())
+                        val result = if (confirmedAnswer) Assessment.CORRECT else assessReply(spokenVerdict.toString())
                         if (result == Assessment.INCOMPLETE && clarifyPartial && !clarificationUsed) {
                             firstAnswer = learnerWords.toString().trim()
                             timingEligible = false
@@ -767,6 +826,19 @@ internal fun isClarificationQuestion(text: String, preface: String = SpokenFeedb
     return words.size in 2..32 && (text.trimEnd().endsWith('؟') || text.trimEnd().endsWith('?') ||
         words.first() in setOf("ما", "ماذا", "وماذا", "وما", "كيف", "وكيف", "لماذا", "اي", "واي", "اذكر", "حدد", "كم", "من", "اين", "متى", "هل"))
 }
+
+private fun collisionFeedback(command: VoiceCommand) =
+    if (command == VoiceCommand.WAIT) SpokenFeedback.WAIT_COLLISION else SpokenFeedback.COMMAND_COLLISION
+
+private val unknownAnswerWords = setOf(
+    "لا اعرف", "لا ادري", "لا اعلم", "الله اعلم", "والله اعلم", "والله ما ادري", "ما ادري", "ما اعرف",
+    "ما بعرف", "ما بعرفش", "مابعرفش", "مابعرف", "ما اعرفش", "معرفش", "مش عارف", "مش عارفة",
+    "مو عارف", "مو عارفة", "ماني عارف", "مش فاكر", "ما اتذكر", "لا اتذكر", "نسيت", "ما عندي فكرة",
+)
+private val hearAnswerWords = setOf("الاجابة", "الجواب", "اسمع الاجابة", "اسمع الجواب", "اريد سماع الاجابة")
+private val nextQuestionWords = setOf("التالي", "السوال التالي", "انتقل للسوال التالي", "السوال اللي بعده")
+private val answerChoiceWords = setOf("جواب", "الجواب", "اجابة", "اجابتي", "اقصد الجواب", "اقصد اجابتي", "جواب السوال")
+private val commandChoiceWords = setOf("امر", "الامر", "الامر الصوتي", "اقصد الامر", "نفذ الامر", "وقت اضافي", "اريد وقتا اضافيا")
 
 private fun feedbackWords(text: String) = normalizeCommand(text).split(Regex("""[\s\p{P}]+""")).filter { it.isNotEmpty() }
 

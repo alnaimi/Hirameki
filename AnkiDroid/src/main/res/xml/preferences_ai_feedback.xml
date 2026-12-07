@@ -11,6 +11,9 @@
     <EditTextPreference android:key="ai_reply_wrong_retry" android:title="خطأ مع فرصة للإعادة" android:defaultValue="\&quot;الإجابة خاطئة، أعد الإجابة\&quot;" app:useSimpleSummaryProvider="true" />
     <EditTextPreference android:key="ai_reply_wrong" android:title="انتهاء محاولات الإجابة" android:defaultValue="الإجابة خاطئة" app:useSimpleSummaryProvider="true" />
     <EditTextPreference android:key="ai_reply_before_correction" android:title="قبل قراءة التصحيح" android:defaultValue="الإجابة الصحيحة هي" app:useSimpleSummaryProvider="true" />
+    <EditTextPreference android:key="ai_reply_unknown" android:title="الطالب يقول إنه لا يعرف الإجابة" android:defaultValue="السؤال التالي أم تسمع الإجابة؟" app:useSimpleSummaryProvider="true" />
+    <EditTextPreference android:key="ai_reply_wait_collision" android:title="الجواب يطابق طلب وقت إضافي" android:defaultValue="هل تقصد جواب السؤال أم تريد وقتًا إضافيًا؟ قل جواب أو وقت إضافي" app:useSimpleSummaryProvider="true" />
+    <EditTextPreference android:key="ai_reply_command_collision" android:title="عبارة تصلح جوابًا وأمرًا صوتيًا" android:defaultValue="هل تقصد جواب السؤال أم الأمر الصوتي؟ قل جواب أو أمر" app:useSimpleSummaryProvider="true" />
     <EditTextPreference android:key="ai_reply_unclear" android:title="الصوت غير واضح" android:defaultValue="أعد الإجابة من فضلك" app:useSimpleSummaryProvider="true" />
   </PreferenceCategory>
   <PreferenceCategory android:title="المهلة والتحكم بالجلسة">
