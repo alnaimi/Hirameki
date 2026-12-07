@@ -50,6 +50,7 @@ import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.flowWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
@@ -441,6 +442,22 @@ open class DeckPicker :
             finish() // calls onDestroy() immediately
             return
         }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                while (true) {
+                    if (hasCollectionStoragePermissions()) {
+                        try {
+                            if (HiramekiRepository.refresh(this@DeckPicker)) updateDeckList()
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Timber.w(e, "Repository update deferred")
+                        }
+                    }
+                    kotlinx.coroutines.delay(15000)
+                }
+            }
+        }
         Timber.d("Not displaying app intro")
         if (intent.hasExtra(INTENT_SYNC_FROM_LOGIN)) {
             Timber.d("launched from introduction activity login: syncing")
@@ -497,7 +514,7 @@ open class DeckPicker :
                     fragmented = fragmented,
                     onLaunchIntent = { startActivity(it) },
                     onAddNote = { addNote() },
-                    onAddSharedDeck = { openAnkiWebSharedDecks() },
+                    onAddSharedDeck = ::openHiramekiLibrary,
                     onAddFilteredDeck = { viewModel.showCreateFilteredDeckDialog() },
                     onShowDialogFragment = { it.show(supportFragmentManager, null) },
                     onInvalidateOptionsMenu = { invalidateOptionsMenu() },
@@ -903,6 +920,10 @@ open class DeckPicker :
             return true
         }
         when (item.itemId) {
+            R.id.hirameki_repository -> {
+                openHiramekiLibrary()
+                return true
+            }
             R.id.action_undo -> {
                 Timber.i("DeckPicker:: Undo button pressed")
                 undo()
@@ -1671,7 +1692,16 @@ open class DeckPicker :
         if (hkey.isNullOrEmpty()) {
             Timber.w("User not logged in")
             viewModel.isSyncing.value = false
-            showSyncErrorDialog(SyncErrorDialog.Type.DIALOG_USER_NOT_LOGGED_IN_SYNC)
+            if (Prefs.isCustomSyncEnabled) {
+                showSyncErrorDialog(SyncErrorDialog.Type.DIALOG_USER_NOT_LOGGED_IN_SYNC)
+            } else {
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.hirameki_cloud)
+                    .setMessage(R.string.hirameki_cloud_description)
+                    .setPositiveButton(R.string.hirameki_library) { _, _ -> openHiramekiLibrary() }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
             return
         }
 
@@ -1756,14 +1786,13 @@ open class DeckPicker :
                 SdCardReceiver.MEDIA_MOUNT to { ActivityCompat.recreate(this) },
             )
 
-    fun openAnkiWebSharedDecks() {
-        if (!NetworkUtils.isOnline) {
-            postSnackbar(getString(R.string.check_network))
-            Timber.d("DeckPicker:: No network, Shared deck download failed")
-            return
+    private fun openHiramekiLibrary() {
+        HiramekiRepository.browse(this) { name ->
+            lifecycleScope.launch {
+                val did = withCol { decks.idForName(name) }
+                if (did != null) viewModel.onDeckSelected(did, DeckSelectionType.SKIP_STUDY_OPTIONS)
+            }
         }
-        val intent = Intent(this, SharedDecksActivity::class.java)
-        startActivity(intent)
     }
 
     private fun openStudyOptionsActivity() {

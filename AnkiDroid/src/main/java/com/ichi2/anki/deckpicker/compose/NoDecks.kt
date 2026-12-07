@@ -236,7 +236,7 @@ fun NoDecks(
                                 .height(56.dp),
                     ) {
                         Text(
-                            text = stringResource(id = R.string.get_shared),
+                            text = stringResource(id = R.string.hirameki_library),
                             style = MaterialTheme.typography.titleMedium,
                         )
                     }

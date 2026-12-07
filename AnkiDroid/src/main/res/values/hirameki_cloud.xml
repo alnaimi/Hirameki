@@ -1,0 +1,5 @@
+<resources>
+    <string name="hirameki_cloud">Hirameki Cloud</string>
+    <string name="hirameki_library">Browse study decks</string>
+    <string name="hirameki_cloud_description">Subscribed decks receive updates from Hirameki. Your personal review history is stored on this device.</string>
+</resources>

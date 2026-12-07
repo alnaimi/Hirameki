@@ -4,6 +4,7 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:ankidroid="http://schemas.android.com/apk/res-auto"
     >
+    <item android:id="@+id/hirameki_repository" android:title="مكتبة حزم Hirameki" ankidroid:showAsAction="never"/>
     <item
         android:id="@+id/deck_picker_action_filter"
         android:icon="@drawable/ic_search_white"

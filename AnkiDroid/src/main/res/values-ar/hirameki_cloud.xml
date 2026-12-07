@@ -1,0 +1,5 @@
+<resources>
+    <string name="hirameki_cloud">سحابة Hirameki</string>
+    <string name="hirameki_library">تصفّح حزم Hirameki</string>
+    <string name="hirameki_cloud_description">تتلقّى الحزم التي تشترك فيها تحديثاتها من سحابة Hirameki. يُحفظ سجل مراجعاتك الشخصي على هذا الجهاز.</string>
+</resources>
