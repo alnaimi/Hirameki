@@ -44,5 +44,5 @@ internal object VoiceSettings {
     fun configured(context: Context) = context.getSharedPreferences("voice_credentials", Context.MODE_PRIVATE).contains("key")
     fun voice(context: Context) = PreferenceManager.getDefaultSharedPreferences(context).getString("gemini_voice", "Kore") ?: "Kore"
     fun guidance(context: Context) = PreferenceManager.getDefaultSharedPreferences(context).getString("gemini_guidance", "").orEmpty().take(1000)
-    fun correction(context: Context) = PreferenceManager.getDefaultSharedPreferences(context).getBoolean("gemini_correction", true)
+    fun correction(context: Context) = PreferenceManager.getDefaultSharedPreferences(context).getBoolean("gemini_correction", false)
 }

@@ -1,31 +1,11 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:title="عبارات الردود">
-  <Preference android:selectable="false" android:summary="افصل بين الردود البديلة بفاصلة أو بسطر جديد. لكتابة فاصلة داخل الرد، ضع العبارة كاملة بين علامتي اقتباس مستقيمتين، مثل &quot;حسنًا، السؤال التالي&quot;." />
-  <PreferenceCategory android:title="تقييم الإجابة واستكمالها">
-    <EditTextPreference android:key="ai_reply_correct" android:title="جواب صحيح" android:defaultValue="صحيح" app:useSimpleSummaryProvider="true" />
-    <EditTextPreference android:key="ai_reply_reasoned" android:title="تعليل صحيح" android:defaultValue="تعليلك صحيح" app:useSimpleSummaryProvider="true" />
-    <EditTextPreference android:key="ai_reply_completed" android:title="اكتمال الإجابة بعد الاستيضاح" android:defaultValue="\&quot;صحيح، الآن اكتملت إجابتك\&quot;" app:useSimpleSummaryProvider="true" />
-    <EditTextPreference android:key="ai_reply_clarification" android:title="قبل سؤال الاستكمال" android:defaultValue="الإجابة غير مكتملة" app:useSimpleSummaryProvider="true" />
-    <EditTextPreference android:key="ai_reply_incomplete" android:title="بقيت الإجابة ناقصة" android:defaultValue="الإجابة غير مكتملة" app:useSimpleSummaryProvider="true" />
-  </PreferenceCategory>
-  <PreferenceCategory android:title="التصحيح وإعادة الإجابة">
-    <EditTextPreference android:key="ai_reply_wrong_retry" android:title="خطأ مع فرصة للإعادة" android:defaultValue="\&quot;الإجابة خاطئة، أعد الإجابة\&quot;" app:useSimpleSummaryProvider="true" />
-    <EditTextPreference android:key="ai_reply_wrong" android:title="انتهاء محاولات الإجابة" android:defaultValue="الإجابة خاطئة" app:useSimpleSummaryProvider="true" />
-    <EditTextPreference android:key="ai_reply_before_correction" android:title="قبل قراءة التصحيح" android:defaultValue="الإجابة الصحيحة هي" app:useSimpleSummaryProvider="true" />
-    <EditTextPreference android:key="ai_reply_unknown" android:title="الطالب يقول إنه لا يعرف الإجابة" android:defaultValue="السؤال التالي أم تسمع الإجابة؟" app:useSimpleSummaryProvider="true" />
-    <EditTextPreference android:key="ai_reply_wait_collision" android:title="الجواب يطابق طلب وقت إضافي" android:defaultValue="هل تقصد جواب السؤال أم تريد وقتًا إضافيًا؟ قل جواب أو وقت إضافي" app:useSimpleSummaryProvider="true" />
-    <EditTextPreference android:key="ai_reply_command_collision" android:title="عبارة تصلح جوابًا وأمرًا صوتيًا" android:defaultValue="هل تقصد جواب السؤال أم الأمر الصوتي؟ قل جواب أو أمر" app:useSimpleSummaryProvider="true" />
-    <EditTextPreference android:key="ai_reply_reference_incomplete" android:title="مرجع البطاقة ناقص" android:defaultValue="إجابة البطاقة غير مكتملة" app:useSimpleSummaryProvider="true" />
-    <EditTextPreference android:key="ai_reply_objection_accepted" android:title="قبول اعتراض الطالب" android:defaultValue="اعتُمدت إجابتك. جواب البطاقة" app:useSimpleSummaryProvider="true" />
-    <EditTextPreference android:key="ai_reply_objection_unavailable" android:title="تعذّر تعديل آخر تقييم" android:defaultValue="تعذّر تعديل التقييم السابق" app:useSimpleSummaryProvider="true" />
-    <EditTextPreference android:key="ai_reply_unclear" android:title="الصوت غير واضح" android:defaultValue="أعد الإجابة من فضلك" app:useSimpleSummaryProvider="true" />
-  </PreferenceCategory>
-  <PreferenceCategory android:title="المهلة والتحكم بالجلسة">
-    <EditTextPreference android:key="ai_reply_timeout" android:title="انتهاء وقت الإجابة" android:defaultValue="هل تحتاج وقتًا إضافيًا؟ قل انتظر أو تخطّ" app:useSimpleSummaryProvider="true" />
-    <EditTextPreference android:key="ai_reply_wait_granted" android:title="منح وقت إضافي" android:defaultValue="\&quot;حسنًا، خذ وقتك\&quot;" app:useSimpleSummaryProvider="true" />
-    <EditTextPreference android:key="ai_reply_wait_used" android:title="سبق استخدام الوقت الإضافي" android:defaultValue="استخدمت المهلة الإضافية لهذه البطاقة" app:useSimpleSummaryProvider="true" />
-    <EditTextPreference android:key="ai_reply_skip" android:title="تخطّي السؤال" android:defaultValue="\&quot;حسنًا، السؤال التالي\&quot;" app:useSimpleSummaryProvider="true" />
-    <EditTextPreference android:key="ai_reply_pause" android:title="إيقاف المراجعة مؤقتًا" android:defaultValue="\&quot;حسنًا، أوقفت المراجعة مؤقتًا\&quot;" app:useSimpleSummaryProvider="true" />
-    <EditTextPreference android:key="ai_reply_finished" android:title="انتهاء الجولة" android:defaultValue="انتهت المراجعة" app:useSimpleSummaryProvider="true" />
-    <EditTextPreference android:key="ai_reply_stop" android:title="إنهاء المراجعة" android:defaultValue="\&quot;حسنًا، أنهيتُ المراجعة\&quot;" app:useSimpleSummaryProvider="true" />
-  </PreferenceCategory>
+    <Preference android:selectable="false" android:summary="افصل بين الردود البديلة بفاصلة أو بسطر جديد. لكتابة فاصلة داخل الرد، ضع العبارة كاملة بين علامتي اقتباس مستقيمتين، مثل &quot;حسنًا، السؤال التالي&quot;." />
+    <PreferenceCategory android:title="حالات الإجابة">
+        <EditTextPreference android:key="ai_reply_unknown" android:title="الطالب يقول إنه لا يعرف الإجابة" android:defaultValue="السؤال التالي أم تسمع الإجابة؟" app:useSimpleSummaryProvider="true" />
+        <EditTextPreference android:key="ai_reply_command_collision" android:title="عبارة تصلح جوابًا وأمرًا صوتيًا" android:defaultValue="هل تقصد جواب السؤال أم الأمر الصوتي؟ قل جواب أو أمر" app:useSimpleSummaryProvider="true" />
+        <EditTextPreference android:key="ai_reply_reference_incomplete" android:title="مرجع البطاقة ناقص" android:defaultValue="إجابة البطاقة غير مكتملة" app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="ختام الجلسة">
+        <EditTextPreference android:key="ai_reply_finished" android:title="انتهاء الجولة" android:defaultValue="انتهت المراجعة" app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
 </PreferenceScreen>

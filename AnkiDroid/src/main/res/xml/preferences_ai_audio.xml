@@ -1,11 +1,11 @@
-<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:title="مهلة الإجابة">
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:title="مهلة الإجابة">
     <PreferenceCategory android:title="وقت التفكير" app:iconSpaceReserved="false">
-        <SeekBarPreference android:key="ai_timeout" android:title="مهلة انتظار الإجابة (ثوانٍ)" app:min="10" android:max="90" app:seekBarIncrement="5" android:defaultValue="30" android:summary="مدة انتظار الرد عند الصمت. بعد التنبيه تتاح ثماني ثوانٍ لطلب وقت إضافي أو التخطي." app:showSeekBarValue="true" app:iconSpaceReserved="false"/>
+        <SeekBarPreference android:key="ai_timeout" android:title="مهلة انتظار الإجابة (ثوانٍ)" app:min="10" android:max="90" app:seekBarIncrement="5" android:defaultValue="30" android:summary="مدة انتظار الرد عند الصمت. بعد التنبيه تتاح ثماني ثوانٍ لطلب وقت إضافي أو التخطي." app:showSeekBarValue="true" app:iconSpaceReserved="false" />
+        <EditTextPreference android:key="ai_reply_timeout" android:title="العبارة · انتهاء وقت الإجابة" android:defaultValue="هل تحتاج وقتًا إضافيًا؟ قل انتظر أو تخطّ" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
     </PreferenceCategory>
     <PreferenceCategory android:title="الاستماع للإجابة" app:iconSpaceReserved="false">
-        <SeekBarPreference android:key="ai_silence" android:title="توقّف الكلام (ملّي ثانية)" android:summary="بعد بدء الإجابة، تساعد هذه الوقفة Gemini في معرفة أنك انتهيت من الكلام." app:min="300" android:max="1500" app:seekBarIncrement="100" android:defaultValue="600" app:showSeekBarValue="true" app:iconSpaceReserved="false"/>
-        <SeekBarPreference android:key="ai_retries" android:title="عدد المحاولات عند غموض الصوت" app:min="0" android:max="4" android:defaultValue="2" app:showSeekBarValue="true" app:iconSpaceReserved="false"/>
+        <SeekBarPreference android:key="ai_silence" android:title="توقّف الكلام (ملّي ثانية)" android:summary="بعد بدء الإجابة، تساعد هذه الوقفة Gemini في معرفة أنك انتهيت من الكلام." app:min="300" android:max="1500" app:seekBarIncrement="100" android:defaultValue="600" app:showSeekBarValue="true" app:iconSpaceReserved="false" />
+        <SeekBarPreference android:key="ai_retries" android:title="إعادة الاستماع عند غموض الكلام" app:min="0" android:max="4" android:defaultValue="2" app:showSeekBarValue="true" app:iconSpaceReserved="false" android:summary="٠ لإيقاف الإعادة" />
+        <EditTextPreference android:key="ai_reply_unclear" android:title="العبارة · الصوت غير واضح" android:defaultValue="أعد الإجابة من فضلك" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
     </PreferenceCategory>
 </PreferenceScreen>

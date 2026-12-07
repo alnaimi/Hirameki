@@ -80,11 +80,11 @@ internal class LiveReview(
     private var resumeExtensionMs: Long? = null
     private var presentedCurrent = false
     private val retryLimit = prefs.getInt("ai_retries", 2).coerceIn(0, 4)
-    private val timedRatings = prefs.getBoolean("ai_timed_ratings", true)
+    private val timedRatings = prefs.getBoolean("ai_timed_ratings", false)
     private val easyMs = 1000L * prefs.getInt("ai_easy_seconds", 2).coerceIn(1, 5)
     private val hardMs = 1000L * prefs.getInt("ai_hard_seconds", 8).coerceIn(6, 20)
     private val wrongAnswerRetries = prefs.getInt("ai_wrong_answer_retries", 1).coerceIn(0, 3)
-    private val practiceLimit = if (prefs.getBoolean("ai_revisit", true)) {
+    private val practiceLimit = if (prefs.getBoolean("ai_revisit", false)) {
         prefs.getInt("ai_practice_rounds", 1).coerceIn(1, 3)
     } else {
         0

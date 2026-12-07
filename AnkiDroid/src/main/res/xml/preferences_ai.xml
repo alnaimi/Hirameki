@@ -1,5 +1,6 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     android:title="@string/ai_review_settings_title">
+    <Preference android:selectable="false" android:summary="اضغط ⓘ بجانب أي خيار لقراءة شرحه."/>
     <PreferenceCategory android:title="التعلّم">
         <Preference
             android:key="ai_page_grading"
@@ -10,7 +11,7 @@
         <Preference
             android:key="ai_page_feedback"
             android:title="ردود المعلّم"
-            android:summary="خصّص ما يقوله Gemini في كل موقف"
+            android:summary="ردود الحالات الخاصة وختام الجلسة"
             android:icon="@drawable/ic_card_question"
             android:fragment="com.ichi2.anki.preferences.AiFeedbackFragment"/>
     </PreferenceCategory>
