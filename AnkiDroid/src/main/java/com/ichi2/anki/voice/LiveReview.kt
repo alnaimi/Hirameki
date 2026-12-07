@@ -61,12 +61,24 @@ internal class LiveReview(
         ?.filter { it.length <= 160 }
         ?.randomOrNull() ?: type.default
 
+    private fun timeoutPrompt(): String {
+        val phrase = feedback(SpokenFeedback.TIMEOUT)
+        if (phrase != SpokenFeedback.TIMEOUT.default) return phrase
+        val wait = commands.getValue(VoiceCommand.WAIT).split('،', ',', '\n').firstOrNull { it.isNotBlank() }?.trim()
+        val skip = commands.getValue(VoiceCommand.SKIP).split('،', ',', '\n').firstOrNull { it.isNotBlank() }?.trim()
+        return if (wait != null && skip != null) "هل تحتاج وقتًا إضافيًا؟ قل $wait أو $skip" else "هل تحتاج وقتًا إضافيًا؟"
+    }
+
     private val clarifyPartial = prefs.getBoolean("ai_clarify", true)
     private val announceCorrect = prefs.getBoolean("ai_announce", true)
     private val timeoutMs = prefs.getInt("ai_timeout", 30).coerceIn(10, 90) * 1000L
     private val extendedCards = mutableSetOf<Long>()
     private val timeoutResponseWindowMs = 8_000L
+    private enum class AnswerWindow { NORMAL, TIMEOUT_PROMPT, EXTENDED }
+    private var answerWindow = AnswerWindow.NORMAL
     private var answerWindowMs = timeoutMs
+    private var resumeExtensionMs: Long? = null
+    private var presentedCurrent = false
     private val retryLimit = prefs.getInt("ai_retries", 2).coerceIn(0, 4)
     private val timedRatings = prefs.getBoolean("ai_timed_ratings", true)
     private val easyMs = 1000L * prefs.getInt("ai_easy_seconds", 2).coerceIn(1, 5)
@@ -179,11 +191,14 @@ internal class LiveReview(
         if (!sameCard) {
             firstAnswer = null
             wrongRetriesUsed = 0
+            resumeExtensionMs = null
         }
         timingEligible = !sameCard
+        answerWindow = AnswerWindow.NORMAL
         firstVoice = 0L
         voicedRun = 0
         if (!sameCard) precision = precisionMode(prefs.getString("ai_precision_policy", "by_card")).let { if (it == "by_card") card.precision else it }
+        presentedCurrent = true
         trace("grading_policy=$precision attempt=$attempt", card.id)
         val data = obj("grading_policy" to precisionRule(precision), "task" to "present_card", "attempt" to attempt, "question" to card.question, "reference" to card.answer)
         firstAnswer?.let { data.put("first_answer", it) }
@@ -219,7 +234,7 @@ internal class LiveReview(
             voicedRun++
             if (voicedRun == 3 && firstVoice == 0L) firstVoice = maxOf(listenSince, lastVoice - 80)
         } else voicedRun = 0
-        check(socket.queueSize() < 160000) { "الاتصال بطيء لبثّ الصوت." }
+        if (socket.queueSize() >= 160000) throw IOException("الاتصال بطيء لبثّ الصوت.")
         send(obj("realtimeInput" to obj("audio" to obj("mimeType" to "audio/pcm;rate=16000", "data" to Base64.encodeToString(frame, 0, n, Base64.NO_WRAP)))))
     }
 
@@ -260,8 +275,11 @@ internal class LiveReview(
         playedAudio = true
     }
 
-    private fun listenForAnswer(card: VoiceQueue.Prompt, windowMs: Long = timeoutMs) {
-        answerWindowMs = windowMs
+    private fun listenForAnswer(card: VoiceQueue.Prompt, window: AnswerWindow = AnswerWindow.NORMAL, windowMs: Long = timeoutMs) {
+        val remainingExtension = resumeExtensionMs
+        resumeExtensionMs = null
+        answerWindow = if (remainingExtension != null) AnswerWindow.EXTENDED else window
+        answerWindowMs = remainingExtension ?: windowMs
         playedAudio = false
         spokenVerdict.clear()
         learnerWords.clear()
@@ -323,9 +341,11 @@ internal class LiveReview(
                     VoiceSession.setPause(true)
                     revealing = false
                 }
-                resumed = !saved
+                resumed = !saved && presentedCurrent
                 if (saved) {
                     current = nextCard() ?: return status("اكتملت المراجعة.")
+                    presentedCurrent = false
+                    resumeExtensionMs = null
                     saved = false
                     revealing = false
                     firstAnswer = null
@@ -336,6 +356,7 @@ internal class LiveReview(
 
     private fun connection(key: String, voice: String, correction: Boolean, guidance: String, resumed: Boolean) {
         var pendingFeedback: String? = null
+        var nextAnswerWindow = AnswerWindow.NORMAL
         var nextAnswerWindowMs = timeoutMs
         var feedbackRetries = 0
         var readCorrection = false
@@ -412,15 +433,16 @@ internal class LiveReview(
                     }
                     lastEvent = SystemClock.elapsedRealtime()
                     if (lastEvent - maxOf(listenSince, lastVoice) >= answerWindowMs) {
-                        if (answerWindowMs == timeoutResponseWindowMs || card.id in extendedCards) {
+                        if (answerWindow != AnswerWindow.NORMAL || card.id in extendedCards) {
                             trace("answer_timeout_paused attempt=$attempt", card.id)
                             VoiceSession.setPause(true)
                             throw Pause()
                         }
                         timingEligible = false
-                        val phrase = feedback(SpokenFeedback.TIMEOUT)
+                        val phrase = timeoutPrompt()
                         pendingFeedback = phrase
                         feedbackRetries = 0
+                        nextAnswerWindow = AnswerWindow.TIMEOUT_PROMPT
                         nextAnswerWindowMs = timeoutResponseWindowMs
                         requestTutorSpeech(obj("task" to "speak_feedback", "phrase" to phrase))
                         continue
@@ -501,10 +523,10 @@ internal class LiveReview(
                         drain(writtenFrames)
                         trace("feedback_played attempt=$attempt", card.id)
                     } else {
-                        check(pendingControl != null) {
+                        check(pendingControl != null || saved) {
                             if (saved && !practice) "حُفظ التقييم وتعذّر تأكيد التعليق الصوتي." else "تعذّر تأكيد التعليق الصوتي."
                         }
-                        trace("control_feedback_unavailable attempt=$attempt", card.id)
+                        trace("feedback_unavailable attempt=$attempt", card.id)
                     }
                     pendingFeedback = null
                     when (pendingControl) {
@@ -527,7 +549,8 @@ internal class LiveReview(
                         card = nextCard() ?: return status("اكتملت المراجعة.")
                         present(card)
                     } else {
-                        listenForAnswer(card, nextAnswerWindowMs)
+                        listenForAnswer(card, nextAnswerWindow, nextAnswerWindowMs)
+                        nextAnswerWindow = AnswerWindow.NORMAL
                         nextAnswerWindowMs = timeoutMs
                     }
                     continue
@@ -581,10 +604,12 @@ internal class LiveReview(
                                 val remaining = (listenSince + answerWindowMs - SystemClock.elapsedRealtime()).coerceAtLeast(1L)
                                 val granted = extendedCards.add(card.id)
                                 val phrase = if (granted) {
-                                    nextAnswerWindowMs = if (answerWindowMs == timeoutResponseWindowMs) 30_000L else remaining + 30_000L
+                                    nextAnswerWindow = AnswerWindow.EXTENDED
+                                    nextAnswerWindowMs = if (answerWindow == AnswerWindow.TIMEOUT_PROMPT) 30_000L else remaining + 30_000L
                                     trace("answer_extension_granted attempt=$attempt", card.id)
                                     feedback(SpokenFeedback.WAIT_GRANTED)
                                 } else {
+                                    nextAnswerWindow = answerWindow
                                     nextAnswerWindowMs = remaining
                                     feedback(SpokenFeedback.WAIT_USED)
                                 }
@@ -674,7 +699,29 @@ internal class LiveReview(
                     }
                 }
             }
+        } catch (error: IOException) {
+            if (pendingControl == VoiceCommand.STOP) return status("أوقفت المراجعة.")
+            if (pendingControl == VoiceCommand.SKIP) {
+                if (!practice) queue.skip(card)
+                trace("card_skipped_after_disconnect attempt=$attempt", card.id)
+                current = nextCard() ?: return status("اكتملت المراجعة.")
+                presentedCurrent = false
+                firstAnswer = null
+                resumeExtensionMs = null
+                answerWindow = AnswerWindow.NORMAL
+                nextAnswerWindow = AnswerWindow.NORMAL
+            }
+            throw error
         } finally {
+            if (!saved) {
+                when {
+                    nextAnswerWindow == AnswerWindow.EXTENDED -> resumeExtensionMs = nextAnswerWindowMs
+                    answerWindow == AnswerWindow.EXTENDED -> {
+                        val remaining = listenSince + answerWindowMs - SystemClock.elapsedRealtime()
+                        resumeExtensionMs = remaining.takeIf { it > 0 }
+                    }
+                }
+            }
             if (::socket.isInitialized) socket.cancel()
             if (::mic.isInitialized) mic.release()
             if (::output.isInitialized) output.release()

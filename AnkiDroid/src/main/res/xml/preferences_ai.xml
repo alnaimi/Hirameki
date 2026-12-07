@@ -1,64 +1,45 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:title="@string/ai_review_settings_title">
-    <PreferenceCategory android:title="التعلّم" app:iconSpaceReserved="false">
+    <PreferenceCategory android:title="التعلّم">
         <Preference
             android:key="ai_page_grading"
             android:title="تقييم الإجابة"
             android:summary="الدقة والاستيضاح والتدريب على الأخطاء"
             android:icon="@drawable/round_done_24"
-            android:layout="@layout/preference_ai_page"
-            app:allowDividerAbove="false"
-            app:allowDividerBelow="false"
             android:fragment="com.ichi2.anki.preferences.AiGradingFragment"/>
         <Preference
             android:key="ai_page_feedback"
             android:title="ردود المعلّم"
             android:summary="خصّص ما يقوله Gemini في كل موقف"
             android:icon="@drawable/ic_card_question"
-            android:layout="@layout/preference_ai_page"
-            app:allowDividerAbove="false"
-            app:allowDividerBelow="false"
             android:fragment="com.ichi2.anki.preferences.AiFeedbackFragment"/>
     </PreferenceCategory>
-    <PreferenceCategory android:title="المراجعة الصوتية" app:iconSpaceReserved="false">
+    <PreferenceCategory android:title="المراجعة الصوتية">
         <Preference
             android:key="ai_page_voice"
             android:title="صوت المعلّم"
             android:summary="اختيار الصوت وسرعة نطق السؤال والرد"
             android:icon="@drawable/round_audio_file_24"
-            android:layout="@layout/preference_ai_page"
-            app:allowDividerAbove="false"
-            app:allowDividerBelow="false"
             android:fragment="com.ichi2.anki.preferences.AiVoiceFragment"/>
         <Preference
             android:key="ai_page_audio"
             android:title="مهلة الإجابة"
             android:summary="وقت التفكير والتعامل مع الصمت وغموض الصوت"
             android:icon="@drawable/ic_running_clock"
-            android:layout="@layout/preference_ai_page"
-            app:allowDividerAbove="false"
-            app:allowDividerBelow="false"
             android:fragment="com.ichi2.anki.preferences.AiAudioFragment"/>
         <Preference
             android:key="ai_page_commands"
             android:title="الأوامر الصوتية"
             android:summary="العبارات التي تقولها للتحكّم في المراجعة"
             android:icon="@drawable/ic_action_mic"
-            android:layout="@layout/preference_ai_page"
-            app:allowDividerAbove="false"
-            app:allowDividerBelow="false"
             android:fragment="com.ichi2.anki.preferences.AiCommandsFragment"/>
     </PreferenceCategory>
-    <PreferenceCategory android:title="الخدمة" app:iconSpaceReserved="false">
+    <PreferenceCategory android:title="الخدمة">
         <Preference
             android:key="ai_page_connection"
             android:title="اتصال Gemini"
             android:summary="إعداد مفتاح API"
             android:icon="@drawable/lock_24px"
-            android:layout="@layout/preference_ai_page"
-            app:allowDividerAbove="false"
-            app:allowDividerBelow="false"
             android:fragment="com.ichi2.anki.preferences.AiConnectionFragment"/>
     </PreferenceCategory>
 </PreferenceScreen>
