@@ -4,6 +4,7 @@ package com.ichi2.anki.voice
 import android.media.*
 import android.os.SystemClock
 import android.util.Base64
+import anki.scheduler.CardAnswer.Rating
 import okhttp3.*
 import okio.ByteString
 import org.json.JSONArray
@@ -323,6 +324,21 @@ internal class LiveReview(
         var readCorrection = false
         var card = current
         var requestingClarification = false
+        fun recordRating(rating: Rating, recallMs: Long? = null) {
+            checkPause()
+            if (practice) {
+                queue.checkDeck()
+                trace("practice_result=$rating attempt=$attempt", card.id)
+            } else {
+                queue.save(card, rating)
+                trace("live_saved_spoken attempt=$attempt rating=$rating recall_ms=$recallMs", card.id)
+            }
+            if (rating == Rating.AGAIN && practiceVisits.getOrDefault(card.id, 0) < practiceLimit) {
+                missed.addLast(card)
+            }
+            saved = true
+        }
+
         fun askMissingPart() {
             awaitingAnswer = true
             requestingClarification = true
@@ -473,7 +489,12 @@ internal class LiveReview(
                     }
                     playBuffered(feedbackAudio, card)
                     drain(writtenFrames)
-                    trace(if (saved) "correction_played attempt=$attempt" else "reference_revealed attempt=$attempt", card.id)
+                    if (saved) {
+                        trace("correction_played attempt=$attempt", card.id)
+                    } else {
+                        trace("reference_revealed attempt=$attempt", card.id)
+                        recordRating(Rating.AGAIN)
+                    }
                     card = nextCard() ?: return status("اكتملت المراجعة.")
                     revealing = false
                     present(card)
@@ -535,19 +556,8 @@ internal class LiveReview(
                             trace("assessment=$result clarified=$clarificationUsed attempt=$attempt", card.id)
                             val recallMs = if (timedRatings && timingEligible && firstVoice > 0L) firstVoice - listenSince else null
                             val rating = reviewRating(result, clarificationUsed || wrongRetriesUsed > 0, recallMs, easyMs, hardMs)
-                            val verdict = rating != anki.scheduler.CardAnswer.Rating.AGAIN
-                            if (practice) {
-                                queue.checkDeck()
-                                trace("practice_result=$rating attempt=$attempt", card.id)
-                            } else {
-                                checkPause()
-                                queue.save(card, rating)
-                                trace("live_saved_spoken attempt=$attempt rating=$rating recall_ms=$recallMs", card.id)
-                            }
-                            if (!verdict && practiceVisits.getOrDefault(card.id, 0) < practiceLimit) {
-                                missed.addLast(card)
-                            }
-                            saved = true
+                            val verdict = rating != Rating.AGAIN
+                            recordRating(rating, recallMs)
                             val phrase = when {
                                 !verdict && result == Assessment.INCOMPLETE -> "الإجابة غير مكتملة"
                                 !verdict && correction -> "الإجابة الصحيحة هي"
