@@ -1,6 +1,6 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:title="إعدادات المراجعة بالذكاء الاصطناعي">
         <EditTextPreference android:key="gemini_key_input" android:title="مفتاح Gemini" android:persistent="false"/>
-        <ListPreference android:key="gemini_voice" android:title="صوت المعلّم" android:defaultValue="Kore" android:entries="@array/gemini_voices" android:entryValues="@array/gemini_voices" app:useSimpleSummaryProvider="true"/>
+        <ListPreference android:key="gemini_voice" android:title="صوت متحدث الذكاء الاصطناعي" android:defaultValue="Kore" android:entries="@array/gemini_voice_labels" android:entryValues="@array/gemini_voices" app:useSimpleSummaryProvider="true"/>
     <Preference android:key="ai_page_grading" android:title="تقييم الإجابة" android:summary="الدقة والدرجات والاستيضاح والتدريب على الأخطاء" android:fragment="com.ichi2.anki.preferences.AiGradingFragment"/>
     <Preference android:key="ai_page_audio" android:title="الصوت والتوقيت" android:summary="سرعة القراءة ونهاية الكلام ومهلة الإجابة" android:fragment="com.ichi2.anki.preferences.AiAudioFragment"/>
     <Preference android:key="ai_page_commands" android:title="الأوامر الصوتية" android:summary="تخصيص عبارات التحكم بالمراجعة" android:fragment="com.ichi2.anki.preferences.AiCommandsFragment"/>
