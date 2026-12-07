@@ -5,8 +5,8 @@
         <item>Aoede</item>
     </string-array>
     <string-array name="gemini_voice_labels">
-        <item>صوت أنثوي · Kore</item>
-        <item>صوت ذكوري · Puck</item>
-        <item>صوت أنثوي · Aoede</item>
+        <item>امرأة · Kore</item>
+        <item>رجل · Puck</item>
+        <item>امرأة · Aoede</item>
     </string-array>
 </resources>
