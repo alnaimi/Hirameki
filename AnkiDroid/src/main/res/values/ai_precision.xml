@@ -2,4 +2,7 @@
     <string-array name="ai_precision_labels"><item>فهم الفكرة</item><item>الإجابة المكتملة</item><item>الحفظ بالنص</item><item>حسب البطاقة</item></string-array>
     <string-array name="ai_precision_values"><item>meaning</item><item>terminology</item><item>verbatim</item><item>by_card</item></string-array>
     <string name="card_precision_label">طريقة تقييم الإجابة · %1$s</string>
+    <string-array name="ai_unknown_answer_labels"><item>السؤال التالي</item><item>سماع الإجابة</item></string-array>
+    <string-array name="ai_unknown_answer_values"><item>skip</item><item>reveal</item></string-array>
+    <string-array name="ai_objection_labels"><item>الانتقال إلى السؤال التالي</item><item>سماع الإجابة المكتوبة</item></string-array>
 </resources>

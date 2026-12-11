@@ -1,18 +1,12 @@
-<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:title="الأوامر الصوتية">
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:title="الأوامر الصوتية وعبارات المتعلم">
     <Preference android:title="طريقة الاستخدام" android:key="ai_help_command_usage" android:selectable="false" />
-    <EditTextPreference android:key="ai_command_reveal" android:title="سماع الإجابة والانتقال" android:defaultValue="أعطني الإجابة، أعطني الجواب" app:useSimpleSummaryProvider="true" />
-    <EditTextPreference android:key="ai_command_repeat" android:title="تكرار السؤال" android:defaultValue="كرّر السؤال، أعد السؤال" app:useSimpleSummaryProvider="true" />
-    <EditTextPreference android:key="ai_command_skip" android:title="تخطّي البطاقة حتى يوم الدراسة التالي" android:defaultValue="تخطَّ، تخطى، تخطي، تخط السؤال" app:useSimpleSummaryProvider="true" />
-    <EditTextPreference android:key="ai_reply_skip" android:title="العبارة · تخطّي السؤال" android:defaultValue="\&quot;حسنًا، السؤال التالي\&quot;" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
-    <EditTextPreference android:key="ai_command_stop" android:title="إنهاء الجلسة" android:defaultValue="أوقف المراجعة، أوقف المراجعه" app:useSimpleSummaryProvider="true" />
-    <EditTextPreference android:key="ai_reply_stop" android:title="العبارة · إنهاء المراجعة" android:defaultValue="\&quot;حسنًا، أنهيتُ المراجعة\&quot;" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+    <EditTextPreference android:key="ai_command_reveal" android:title="طلب الإجابة" android:defaultValue="أعطني الإجابة، أعطني الجواب، عطني الجواب، أديني الجواب" app:useSimpleSummaryProvider="true" />
+    <EditTextPreference android:key="ai_command_unknown" android:title="عندما تريد قول لا أعرف الإجابة" android:defaultValue="لا أعرف الإجابة، لا أعرف الجواب، ما أعرف الجواب، مابعرفش الجواب" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+    <EditTextPreference android:key="ai_command_repeat" android:title="تكرار السؤال" android:defaultValue="كرّر السؤال، أعد السؤال، لم أسمع السؤال، مسمعتش السؤال، ما سمعت السؤال" app:useSimpleSummaryProvider="true" />
+    <EditTextPreference android:key="ai_command_skip" android:title="تخطّي البطاقة حتى يوم الدراسة التالي" android:defaultValue="تخطَّ البطاقة، تجاوز البطاقة" app:useSimpleSummaryProvider="true" />
+    <EditTextPreference android:key="ai_command_next" android:title="العبارة · تخطّي السؤال" android:defaultValue="تخطَّ، تخطى، تخطي، تخط السؤال، غير السؤال، السؤال التالي، السؤال إلي بعده" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+    <EditTextPreference android:key="ai_command_stop" android:title="إنهاء الجلسة" android:defaultValue="أوقف المراجعة، أوقف المراجعه، أنهي الجلسة، أنهِ الجلسة" app:useSimpleSummaryProvider="true" />
     <EditTextPreference android:key="ai_command_pause" android:title="إيقاف مؤقت" android:defaultValue="توقف مؤقتًا، إيقاف مؤقت" app:useSimpleSummaryProvider="true" />
-    <EditTextPreference android:key="ai_reply_pause" android:title="العبارة · إيقاف المراجعة مؤقتًا" android:defaultValue="\&quot;حسنًا، أوقفت المراجعة مؤقتًا\&quot;" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
-    <EditTextPreference android:key="ai_command_object" android:title="اعتراض على آخر تقييم" android:defaultValue="إجابتي صحيحة، راجع التقييم" app:useSimpleSummaryProvider="true" />
-    <EditTextPreference android:key="ai_reply_objection_accepted" android:title="العبارة · قبول اعتراض الطالب" android:defaultValue="اعتُمدت إجابتك. جواب البطاقة" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
-    <EditTextPreference android:key="ai_reply_objection_unavailable" android:title="العبارة · تعذّر تعديل آخر تقييم" android:defaultValue="تعذّر تعديل التقييم السابق" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+    <EditTextPreference android:key="ai_command_object" android:title="اعتراض أثناء إعادة الإجابة" android:defaultValue="إجابتي صحيحة أعتمدها" app:useSimpleSummaryProvider="true" />
     <EditTextPreference android:key="ai_command_wait" android:title="طلب مهلة إضافية" android:defaultValue="انتظر، اصبر" app:useSimpleSummaryProvider="true" />
-    <EditTextPreference android:key="ai_reply_wait_granted" android:title="العبارة · منح وقت إضافي" android:defaultValue="\&quot;حسنًا، خذ وقتك\&quot;" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
-    <EditTextPreference android:key="ai_reply_wait_used" android:title="العبارة · سبق استخدام الوقت الإضافي" android:defaultValue="استخدمت المهلة الإضافية لهذه البطاقة" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
-    <EditTextPreference android:key="ai_reply_wait_collision" android:title="العبارة · الجواب يطابق طلب وقت إضافي" android:defaultValue="هل تقصد جواب السؤال أم تريد وقتًا إضافيًا؟ قل جواب أو وقت إضافي" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
 </PreferenceScreen>

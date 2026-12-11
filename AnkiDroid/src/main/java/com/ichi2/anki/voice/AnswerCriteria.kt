@@ -4,11 +4,16 @@ package com.ichi2.anki.voice
 import java.text.Normalizer
 import anki.scheduler.CardAnswer.Rating
 
-internal enum class Assessment { CORRECT, REASONED, SELF_CORRECTED, INCOMPLETE, INCORRECT }
+internal enum class Assessment {
+    CORRECT, REASONED, SELF_CORRECTED, CORRECT_AFTER_HINT, INCOMPLETE, INCORRECT;
+
+    val isComplete get() = this != INCOMPLETE && this != INCORRECT
+}
 
 internal fun assessReply(output: String): Assessment? {
     val words = Normalizer.normalize(output, Normalizer.Form.NFD).replace(Regex("""[\p{M}ـ]"""), "")
         .trim { !it.isLetterOrDigit() }
+    if (words == "صحيح بعد تلميح") return Assessment.CORRECT_AFTER_HINT
     if (words == "صحيح بتعليل") return Assessment.REASONED
     if (words == "صحيح بعد تصحيح") return Assessment.SELF_CORRECTED
     if (words == "صحيح" || words == "اجابة صحيحة") return Assessment.CORRECT
@@ -68,7 +73,7 @@ internal fun isEquivalentQuantity(question: String, reference: String, answer: S
 
 internal fun reviewRating(result: Assessment, clarified: Boolean, recallMs: Long?, easyMs: Long, hardMs: Long): Rating =
     when {
-        result == Assessment.INCOMPLETE || result == Assessment.INCORRECT -> Rating.AGAIN
+        !result.isComplete || result == Assessment.CORRECT_AFTER_HINT -> Rating.AGAIN
         clarified || result == Assessment.SELF_CORRECTED -> Rating.HARD
         result == Assessment.REASONED || recallMs == null -> Rating.GOOD
         recallMs <= easyMs -> Rating.EASY

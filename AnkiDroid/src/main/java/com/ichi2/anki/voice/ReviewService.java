@@ -89,7 +89,7 @@ public class ReviewService extends Service {
                 new LiveReview(queue, getApplicationContext(), intent.getLongExtra("started_at", SystemClock.elapsedRealtime()), attributes,
                     message -> { status(message); return kotlin.Unit.INSTANCE; },
                     (event, card) -> { traceCard(event, card); return kotlin.Unit.INSTANCE; })
-                    .run(VoiceSettings.INSTANCE.key(this), VoiceSettings.INSTANCE.voice(this), VoiceSettings.INSTANCE.correction(this), VoiceSettings.INSTANCE.guidance(this));
+                    .run(VoiceSettings.INSTANCE.key(this), VoiceSettings.INSTANCE.voice(this), VoiceSettings.INSTANCE.correction(this));
             }
             catch (Exception e) { if (!stopped) status(e.getMessage()==null ? "توقفت الجلسة. حاول مجددًا." : e.getMessage()); }
             finally { main.post(this::stopSelf); }

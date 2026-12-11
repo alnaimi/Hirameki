@@ -1,11 +1,11 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:title="مهلة الإجابة">
     <PreferenceCategory android:title="وقت التفكير" app:iconSpaceReserved="false">
         <SeekBarPreference android:key="ai_timeout" android:title="مهلة انتظار الإجابة (ثوانٍ)" app:min="10" android:max="90" app:seekBarIncrement="5" android:defaultValue="30" app:showSeekBarValue="true" app:iconSpaceReserved="false" />
-        <EditTextPreference android:key="ai_reply_timeout" android:title="العبارة · انتهاء وقت الإجابة" android:defaultValue="هل تحتاج وقتًا إضافيًا؟ قل انتظر أو تخطّ" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+        <SeekBarPreference android:key="ai_extension_seconds" android:title="مهلة انتظار الإجابة عند طلب وقت إضافي للإجابة (ثوان)" android:defaultValue="30" app:min="10" android:max="90" app:seekBarIncrement="5" app:showSeekBarValue="true" app:iconSpaceReserved="false" />
+        <SeekBarPreference android:key="ai_extension_requests" android:title="تكرار طلب وقت إضافي للإجابة" android:defaultValue="1" app:min="0" android:max="3" app:showSeekBarValue="true" app:iconSpaceReserved="false" />
     </PreferenceCategory>
     <PreferenceCategory android:title="الاستماع للإجابة" app:iconSpaceReserved="false">
         <SeekBarPreference android:key="ai_silence" android:title="توقّف الكلام (ملّي ثانية)" app:min="300" android:max="1500" app:seekBarIncrement="100" android:defaultValue="600" app:showSeekBarValue="true" app:iconSpaceReserved="false" />
         <SeekBarPreference android:key="ai_retries" android:title="إعادة الاستماع عند غموض الكلام" app:min="0" android:max="4" android:defaultValue="2" app:showSeekBarValue="true" app:iconSpaceReserved="false" />
-        <EditTextPreference android:key="ai_reply_unclear" android:title="العبارة · الصوت غير واضح" android:defaultValue="أعد الإجابة من فضلك" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
     </PreferenceCategory>
 </PreferenceScreen>
